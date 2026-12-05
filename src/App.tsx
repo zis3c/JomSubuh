@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import Lenis from 'lenis';
 import { WifiOff } from 'lucide-react';
 import LandingPage from '@/features/landing/LandingPage';
-import DashboardPage from '@/features/dashboard/DashboardPage';
-import ErrorPage from '@/components/ErrorPage';
 import { fetchCurrentUser, type AuthUser } from '@/services/apiClient';
+
+const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'));
+const ErrorPage = lazy(() => import('@/components/ErrorPage'));
 
 const VIEW_KEY = 'jomsubuh_active_view';
 const CACHED_USER_KEY = 'jomsubuh_cached_user';
@@ -131,15 +132,17 @@ export default function App() {
     return (
       <>
         {offlineBanner}
-        <ErrorPage
-          code="404"
-          lang={lang}
-          isLight={isLight}
-          onGoHome={() => {
-            window.history.replaceState(null, '', '/');
-            setIsNotFound(false);
-          }}
-        />
+        <Suspense fallback={null}>
+          <ErrorPage
+            code="404"
+            lang={lang}
+            isLight={isLight}
+            onGoHome={() => {
+              window.history.replaceState(null, '', '/');
+              setIsNotFound(false);
+            }}
+          />
+        </Suspense>
       </>
     );
   }
@@ -148,19 +151,21 @@ export default function App() {
     return (
       <>
         {offlineBanner}
-        <DashboardPage
-          user={user}
-          onUserUpdated={(u) => updateUser(u)}
-          lang={lang}
-          setLang={setLang}
-          isLight={isLight}
-          setIsLight={setIsLight}
-          onGoLanding={() => navigateView('landing')}
-          onLoggedOut={() => {
-            updateUser(null);
-            navigateView('landing');
-          }}
-        />
+        <Suspense fallback={null}>
+          <DashboardPage
+            user={user}
+            onUserUpdated={(u) => updateUser(u)}
+            lang={lang}
+            setLang={setLang}
+            isLight={isLight}
+            setIsLight={setIsLight}
+            onGoLanding={() => navigateView('landing')}
+            onLoggedOut={() => {
+              updateUser(null);
+              navigateView('landing');
+            }}
+          />
+        </Suspense>
       </>
     );
   }

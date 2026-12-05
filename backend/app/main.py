@@ -13,7 +13,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, desc, inspect, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from starlette.concurrency import run_in_threadpool
 
 from .auth import (
@@ -907,6 +907,7 @@ def list_attendance(
 ):
     rows = db.scalars(
         select(AttendanceRecord)
+        .options(selectinload(AttendanceRecord.checks), selectinload(AttendanceRecord.mosque))
         .where(AttendanceRecord.user_id == current_user.id)
         .order_by(desc(AttendanceRecord.created_at))
         .limit(50)
@@ -1076,24 +1077,38 @@ def owner_overview(
         )
 
     users = db.scalars(select(User).order_by(desc(User.created_at))).all()
-    records = db.scalars(select(AttendanceRecord).order_by(desc(AttendanceRecord.created_at))).all()
+    stat_rows = db.execute(select(AttendanceRecord.user_id, AttendanceRecord.status)).all()
+    recent_records = db.scalars(
+        select(AttendanceRecord)
+        .options(selectinload(AttendanceRecord.checks))
+        .order_by(desc(AttendanceRecord.created_at))
+        .limit(200)
+    ).all()
     mosques = db.scalars(select(Mosque)).all()
 
     user_email_by_id = {u.id: u.email for u in users}
     mosque_name_by_id = {m.id: m.name for m in mosques}
     verified_by_user: dict[str, int] = {}
     total_by_user: dict[str, int] = {}
-    for rec in records:
-        total_by_user[rec.user_id] = total_by_user.get(rec.user_id, 0) + 1
-        if rec.status == "verified":
-            verified_by_user[rec.user_id] = verified_by_user.get(rec.user_id, 0) + 1
+    verified_count = 0
+    pending_count = 0
+    rejected_count = 0
+    for uid, rec_status in stat_rows:
+        total_by_user[uid] = total_by_user.get(uid, 0) + 1
+        if rec_status == "verified":
+            verified_count += 1
+            verified_by_user[uid] = verified_by_user.get(uid, 0) + 1
+        elif rec_status == "pending_review":
+            pending_count += 1
+        elif rec_status == "rejected":
+            rejected_count += 1
 
     return {
         "total_users": len(users),
-        "total_records": len(records),
-        "verified_records": sum(1 for r in records if r.status == "verified"),
-        "pending_records": sum(1 for r in records if r.status == "pending_review"),
-        "rejected_records": sum(1 for r in records if r.status == "rejected"),
+        "total_records": len(stat_rows),
+        "verified_records": verified_count,
+        "pending_records": pending_count,
+        "rejected_records": rejected_count,
         "storage_backend": "zero_retention" if not settings.store_raw_evidence else storage.backend_mode,
         "enforce_subuh_window": settings.enforce_subuh_window,
         "users": [
@@ -1125,6 +1140,6 @@ def owner_overview(
                 ],
                 "created_at": r.created_at.isoformat(),
             }
-            for r in records[:200]
+            for r in recent_records
         ],
     }
