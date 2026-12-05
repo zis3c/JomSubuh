@@ -10,7 +10,7 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
   const lng = Number(url.searchParams.get('lng'));
   const radius = Math.min(5000, Math.max(500, Number(url.searchParams.get('radius') || 2500)));
 
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
     return new Response(JSON.stringify({ error: 'Invalid lat/lng' }), {
       status: 400,
       headers: { 'content-type': 'application/json' },
