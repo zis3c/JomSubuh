@@ -1,0 +1,429 @@
+import { useEffect, useState } from 'react';
+import {
+  computeLiveSubuhCountdown,
+  detectJakimZoneByCoords,
+  fetchJakimSubuhWindow,
+  type SubuhWindowInfo,
+} from '@/services/jakimApi';
+import {
+  findNearbyMosques,
+  getCurrentLocation,
+  loadCachedMosque,
+  saveCachedMosque,
+  type NearbyMosque,
+  type UserCoordinates,
+} from '@/services/mosqueFinder';
+import {
+  deleteAccount,
+  exportAccountData,
+  fetchAttendanceHistory,
+  fetchAttendanceSummary,
+  logoutSession,
+  type AttendanceRecordItem,
+  type AuthUser,
+  type SubuhSummary,
+} from '@/services/apiClient';
+import ConfirmModal from '@/components/ConfirmModal';
+import SubuhCheckInModal from '@/features/checkin/SubuhCheckInModal';
+import SettingsModal from '@/features/dashboard/SettingsModal';
+import OwnerInspectorModal from '@/features/dashboard/OwnerInspectorModal';
+import DashboardHeader from './DashboardHeader';
+import SubuhOverviewCard from './SubuhOverviewCard';
+import RecordsCard from './RecordsCard';
+import StreakPassportModal from './StreakPassportModal';
+import { getBadgeProgress } from './streakBadges';
+
+interface DashboardPageProps {
+  user: AuthUser;
+  onUserUpdated: (user: AuthUser) => void;
+  lang: 'ms' | 'en';
+  setLang: (lang: 'ms' | 'en') => void;
+  isLight: boolean;
+  setIsLight: (val: boolean) => void;
+  onGoLanding: () => void;
+  onLoggedOut: () => void;
+}
+
+const DISCOVERY_RADIUS_M = 3000;
+
+export default function DashboardPage({
+  user,
+  onUserUpdated,
+  lang,
+  setLang,
+  isLight,
+  setIsLight,
+  onGoLanding,
+  onLoggedOut,
+}: DashboardPageProps) {
+  const [zone, setZone] = useState(() => {
+    try {
+      return localStorage.getItem('jomsubuh_last_zone') || 'WLY01';
+    } catch {
+      return 'WLY01';
+    }
+  });
+  const [subuhWindow, setSubuhWindow] = useState<SubuhWindowInfo | null>(null);
+  const [loadingJakim, setLoadingJakim] = useState(true);
+
+  const [userCoords, setUserCoords] = useState<UserCoordinates | null>(null);
+  const [nearestMosque, setNearestMosque] = useState<NearbyMosque | null>(() =>
+    loadCachedMosque()
+  );
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  const [history, setHistory] = useState<AttendanceRecordItem[]>([]);
+  const [summary, setSummary] = useState<SubuhSummary | null>(null);
+  const [isCheckInOpen, setIsCheckInOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [ownerOpen, setOwnerOpen] = useState(false);
+
+  const [modalAction, setModalAction] = useState<'logout' | 'delete' | null>(null);
+  const [modalBusy, setModalBusy] = useState(false);
+  const [passportOpen, setPassportOpen] = useState(false);
+  const [liveNowSec, setLiveNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  const [reminderEnabled, setReminderEnabled] = useState(() => {
+    try {
+      return (
+        localStorage.getItem('jomsubuh_reminder_enabled') === '1' &&
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted'
+      );
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const id = window.setInterval(() => setLiveNowSec(Math.floor(Date.now() / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const liveSubuh = subuhWindow
+    ? computeLiveSubuhCountdown(subuhWindow, liveNowSec, lang)
+    : null;
+
+  useEffect(() => {
+    if (!reminderEnabled || !subuhWindow || typeof Notification === 'undefined') return;
+    if (Notification.permission !== 'granted') return;
+
+    const secsUntilSubuh = subuhWindow.subuhTimestamp - liveNowSec;
+    const todayKey = new Date().toISOString().slice(0, 10);
+
+    if (secsUntilSubuh > 0 && secsUntilSubuh <= 15 * 60) {
+      const preKey = `jomsubuh_notified_pre_${todayKey}`;
+      if (!localStorage.getItem(preKey)) {
+        localStorage.setItem(preKey, '1');
+        new Notification('JomSubuh', {
+          body:
+            lang === 'ms'
+              ? '15 minit lagi ke waktu Subuh. Bersiap sedia ke masjid.'
+              : '15 minutes until Subuh. Get ready for the mosque.',
+          icon: '/icon.svg',
+        });
+      }
+    } else if (liveSubuh?.status === 'in_window') {
+      const openKey = `jomsubuh_notified_open_${todayKey}`;
+      if (!localStorage.getItem(openKey)) {
+        localStorage.setItem(openKey, '1');
+        new Notification('JomSubuh', {
+          body:
+            lang === 'ms'
+              ? 'Waktu Subuh telah masuk! Rekod Subuh dibuka selama 15 minit.'
+              : 'Subuh has begun! Recording is open for 15 minutes.',
+          icon: '/icon.svg',
+        });
+      }
+    }
+  }, [reminderEnabled, subuhWindow, liveNowSec, liveSubuh?.status, lang]);
+
+  const handleToggleReminder = async () => {
+    if (reminderEnabled) {
+      setReminderEnabled(false);
+      try {
+        localStorage.setItem('jomsubuh_reminder_enabled', '0');
+      } catch {
+        // Ignore
+      }
+      return;
+    }
+    if (typeof Notification === 'undefined') return;
+    const perm =
+      Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+    if (perm === 'granted') {
+      setReminderEnabled(true);
+      try {
+        localStorage.setItem('jomsubuh_reminder_enabled', '1');
+      } catch {
+        // Ignore
+      }
+    }
+  };
+
+  const currentStreak = summary?.current_streak ?? 0;
+  const { current: currentBadge, next: nextBadge } = getBadgeProgress(currentStreak);
+
+  useEffect(() => {
+    if (!locationError) return;
+    const timer = window.setTimeout(() => setLocationError(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [locationError]);
+
+  useEffect(() => {
+    fetchAttendanceHistory().then(setHistory);
+    fetchAttendanceSummary().then(setSummary);
+    void handleAutoDetectLocation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('jomsubuh_last_zone', zone);
+    } catch {
+      // Ignore storage errors
+    }
+    let active = true;
+    setLoadingJakim(true);
+    fetchJakimSubuhWindow(zone).then((info) => {
+      if (active) {
+        setSubuhWindow(info);
+        setLoadingJakim(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [zone]);
+
+  const handleAutoDetectLocation = async () => {
+    setLocating(true);
+    setLocationError(null);
+    try {
+      const coords = await getCurrentLocation();
+      setUserCoords(coords);
+
+      const [detectedZone, mosques] = await Promise.all([
+        detectJakimZoneByCoords(coords.latitude, coords.longitude),
+        findNearbyMosques(coords.latitude, coords.longitude, DISCOVERY_RADIUS_M),
+      ]);
+
+      if (detectedZone) setZone(detectedZone);
+      if (mosques.length > 0) {
+        setNearestMosque(mosques[0]);
+        saveCachedMosque(mosques[0]);
+      } else {
+        setNearestMosque(null);
+        saveCachedMosque(null);
+        setLocationError(
+          lang === 'ms'
+            ? 'Tiada surau atau masjid ditemui berdekatan.'
+            : 'No surau or mosque found nearby.'
+        );
+      }
+    } catch (err) {
+      setLocationError(err instanceof Error ? err.message : 'Gagal mengesan lokasi.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const handleConfirmModal = async () => {
+    setModalBusy(true);
+    try {
+      if (modalAction === 'logout') {
+        await logoutSession();
+        onLoggedOut();
+      } else if (modalAction === 'delete') {
+        await deleteAccount();
+        onLoggedOut();
+      }
+    } finally {
+      setModalBusy(false);
+      setModalAction(null);
+    }
+  };
+
+  const handleClearLocalCache = () => {
+    try {
+      localStorage.removeItem('jomsubuh_last_zone');
+    } catch {
+      // Ignore
+    }
+    saveCachedMosque(null);
+    setNearestMosque(null);
+    void handleAutoDetectLocation();
+  };
+
+  const handleExport = async () => {
+    const payload = await exportAccountData();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `jomsubuh-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div
+      className={`h-[100dvh] overflow-hidden flex flex-col transition-colors duration-300 ${
+        isLight ? 'bg-[#F8FAFC] text-slate-900' : 'bg-[#090C0B] text-zinc-100'
+      }`}
+    >
+      <DashboardHeader
+        user={user}
+        lang={lang}
+        setLang={setLang}
+        isLight={isLight}
+        setIsLight={setIsLight}
+        locating={locating}
+        reminderEnabled={reminderEnabled}
+        onGoLanding={onGoLanding}
+        onRefreshLocation={() => void handleAutoDetectLocation()}
+        onToggleReminder={() => void handleToggleReminder()}
+        onOpenOwner={() => setOwnerOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onLogout={() => setModalAction('logout')}
+        onUserUpdated={onUserUpdated}
+        onOpenPassport={() => setPassportOpen(true)}
+      />
+
+      <main className="flex-1 min-h-0 max-w-5xl w-full mx-auto px-3 sm:px-6 py-2.5 sm:py-4 flex flex-col gap-2.5 sm:gap-4">
+        <SubuhOverviewCard
+          zone={zone}
+          subuhWindow={subuhWindow}
+          loadingJakim={loadingJakim}
+          liveSubuh={liveSubuh}
+          liveNowSec={liveNowSec}
+          nearestMosque={nearestMosque}
+          locating={locating}
+          lang={lang}
+          isLight={isLight}
+          onCheckIn={() => setIsCheckInOpen(true)}
+        />
+
+        <RecordsCard
+          history={history}
+          summary={summary}
+          currentStreak={currentStreak}
+          currentBadge={currentBadge}
+          nextBadge={nextBadge}
+          userName={user.display_name || user.email}
+          lang={lang}
+          isLight={isLight}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      </main>
+
+      <SubuhCheckInModal
+        isOpen={isCheckInOpen}
+        onClose={() => setIsCheckInOpen(false)}
+        selectedMosque={nearestMosque}
+        subuhWindow={subuhWindow}
+        initialCoords={userCoords}
+        user={user}
+        onRecordCreated={(rec) => {
+          setHistory((prev) => [rec, ...prev]);
+          fetchAttendanceSummary().then(setSummary);
+        }}
+        lang={lang}
+        isLight={isLight}
+      />
+
+      <SettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        userEmail={user.email}
+        streakDays={currentStreak}
+        history={history}
+        lang={lang}
+        isLight={isLight}
+        onClearLocalCache={handleClearLocalCache}
+        onExportData={() => void handleExport()}
+        onRequestDeleteAccount={() => setModalAction('delete')}
+      />
+
+      <OwnerInspectorModal
+        isOpen={ownerOpen}
+        onClose={() => setOwnerOpen(false)}
+        lang={lang}
+        isLight={isLight}
+      />
+
+      <ConfirmModal
+        isOpen={modalAction !== null}
+        title={
+          modalAction === 'delete'
+            ? lang === 'ms'
+              ? 'Padam Akaun & Semua Rekod?'
+              : 'Delete Account & All Records?'
+            : lang === 'ms'
+            ? 'Log Keluar dari JomSubuh?'
+            : 'Log Out of JomSubuh?'
+        }
+        message={
+          modalAction === 'delete'
+            ? lang === 'ms'
+              ? 'Tindakan ini kekal. Semua rekod kehadiran Subuh dan foto bukti anda akan dipadam sepenuhnya.'
+              : 'This action is permanent. All your Subuh attendance records and evidence photos will be deleted.'
+            : lang === 'ms'
+            ? 'Anda perlu log masuk semula menggunakan akaun Google anda untuk mengakses rekod Subuh.'
+            : 'You will need to sign in again with your Google account to access your Subuh records.'
+        }
+        confirmLabel={
+          modalAction === 'delete'
+            ? lang === 'ms'
+              ? 'Ya, Padam Semua'
+              : 'Yes, Delete All'
+            : lang === 'ms'
+            ? 'Log Keluar'
+            : 'Log Out'
+        }
+        cancelLabel={lang === 'ms' ? 'Batal' : 'Cancel'}
+        danger={modalAction === 'delete'}
+        tone={modalAction === 'delete' ? 'rose' : 'amber'}
+        busy={modalBusy}
+        isLight={isLight}
+        onConfirm={() => void handleConfirmModal()}
+        onCancel={() => setModalAction(null)}
+      />
+
+      {passportOpen && (
+        <StreakPassportModal
+          user={user}
+          summary={summary}
+          currentStreak={currentStreak}
+          currentBadge={currentBadge}
+          nextBadge={nextBadge}
+          lang={lang}
+          isLight={isLight}
+          onClose={() => setPassportOpen(false)}
+        />
+      )}
+
+      {locationError && (
+        <div
+          role="status"
+          className={`fixed bottom-4 right-4 z-50 max-w-xs rounded-xl border px-3.5 py-2.5 text-xs shadow-2xl flex items-center justify-between gap-3 animate-fade-in ${
+            isLight
+              ? 'bg-white border-amber-300 text-amber-900'
+              : 'bg-[#141A18] border-amber-500/40 text-amber-300'
+          }`}
+        >
+          <span>{locationError}</span>
+          <button
+            onClick={() => setLocationError(null)}
+            aria-label="Dismiss"
+            className="text-[11px] font-bold opacity-70 hover:opacity-100 shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

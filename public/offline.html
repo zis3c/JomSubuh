@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090C0B" />
+    <title>JomSubuh - Tiada Sambungan Internet</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+        background: #090c0b;
+        color: #f4f4f5;
+        font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 400px;
+        background: #111615;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 1rem;
+        padding: 1.75rem;
+        text-align: center;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        color: #fbbf24;
+        font-size: 0.72rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+      }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.2rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0 0 1.4rem;
+        font-size: 0.85rem;
+        line-height: 1.55;
+        color: #a1a1aa;
+      }
+      button {
+        width: 100%;
+        height: 2.4rem;
+        border: 0;
+        border-radius: 0.6rem;
+        background: #10b981;
+        color: #090c0b;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #34d399;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="badge">Luar Talian</div>
+      <h1>Tiada Sambungan Internet</h1>
+      <p>Sambungan internet diperlukan untuk mengesahkan waktu Subuh dan lokasi masjid.</p>
+      <button type="button" onclick="window.location.reload()">Cuba Semula</button>
+    </main>
+  </body>
+</html>

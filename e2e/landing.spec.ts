@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test';
+
+test('landing page renders all sections and FAQ toggles', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: /Mulakan hari dengan/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Direka khas/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /5 syarat/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Kenapa JomSubuh dibina seketat/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Keutamaan menjaga/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Gunakan seperti aplikasi telefon/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Kenapa JomSubuh dibina begini/i })).toBeVisible();
+
+  const faqButton = page.getByRole('button', {
+    name: /Apakah tujuan utama projek JomSubuh/i,
+  });
+  await expect(faqButton).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByText(/Untuk membantu umat Islam membina tabiat/i).first()).toBeVisible();
+
+  await faqButton.click();
+  await expect(faqButton).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('theme toggle switches the landing page palette', async ({ page }) => {
+  await page.goto('/');
+  const shell = page.locator('#root > div').first();
+  await expect(shell).toHaveClass(/bg-\[#090C0B\]/);
+
+  await page.getByRole('button', { name: 'Toggle theme' }).click();
+  await expect(shell).toHaveClass(/bg-\[#F8FAFC\]/);
+});

@@ -1,0 +1,17 @@
+name: Uptime check
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  readyz:
+    if: ${{ vars.PRODUCTION_HEALTH_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check production readiness
+        run: curl --fail --silent --show-error --max-time 15 "${{ vars.PRODUCTION_HEALTH_URL }}"

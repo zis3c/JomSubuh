@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dasar Privasi | JomSubuh</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #090c0b; color: #e4e4e7; font-family: Inter, system-ui, sans-serif; line-height: 1.7; }
+      main { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+      h1 { font-size: 1.8rem; margin-bottom: 0.25rem; }
+      h2 { font-size: 1.05rem; margin-top: 2rem; color: #34d399; }
+      p, li { font-size: 0.92rem; color: #c4c4cc; }
+      a { color: #34d399; }
+      .muted { color: #8b8b93; font-size: 0.8rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Dasar Privasi JomSubuh</h1>
+      <p class="muted">Draf untuk semakan pemilik projek. Kemas kini terakhir: 5 Disember 2026.</p>
+
+      <h2>Data yang dikumpul</h2>
+      <ul>
+        <li>Profil Google: nama paparan, emel, avatar, dan pekerjaan jika anda isi.</li>
+        <li>Lokasi peranti ketika mengesan zon solat, mencari masjid, dan merekod kehadiran.</li>
+        <li>Rekod kehadiran Subuh, status pengesahan, dan metadata semakan.</li>
+        <li>Log teknikal: ralat aplikasi, jenis pelayar, dan ID permintaan.</li>
+        <li>Foto bukti diambil dalam aplikasi. Pada mod lalai (zero-retention), foto diproses dalam memori dan tidak disimpan selepas semakan.</li>
+      </ul>
+
+      <h2>Tujuan penggunaan</h2>
+      <p>Data digunakan untuk menunjukkan waktu Subuh JAKIM, mencari surau atau masjid berdekatan, mengesahkan kehadiran, dan membina rekod streak peribadi anda. Data tidak dijual dan tiada papan markah awam.</p>
+
+      <h2>Perkhidmatan pihak ketiga</h2>
+      <ul>
+        <li>Google Sign-In untuk pengesahan akaun.</li>
+        <li>API JAKIM (api.waktusolat.app) untuk zon dan waktu solat.</li>
+        <li>OpenStreetMap Overpass untuk mencari masjid dan mengesahkan koordinat.</li>
+      </ul>
+      <p>Lokasi anda dihantar kepada perkhidmatan ini hanya untuk fungsi berkaitan. Jika bukti foto disimpan oleh pemilik pemasangan, ia disimpan dalam storan peribadi (contohnya Cloudflare R2) dan bukan dalam bucket awam.</p>
+
+      <h2>Penyimpanan dan pemadaman</h2>
+      <p>Rekod kehadiran disimpan sehingga anda memadam akaun. Anda boleh mengeksport atau memadam semua data melalui tetapan aplikasi. Log pelayan disimpan mengikut polisi retensi pemilik pemasangan.</p>
+
+      <h2>Keselamatan</h2>
+      <p>Aplikasi menggunakan HTTPS, cookie sesi HttpOnly, kawalan akses pemilikan rekod, dan pengesahan pelayan. Tiada sistem boleh dijamin 100% selamat; laporkan isu keselamatan kepada pemilik projek.</p>
+
+      <h2>Hubungan</h2>
+      <p>Untuk pertanyaan privasi: <a href="mailto:r.zradzizamri@gmail.com">r.zradzizamri@gmail.com</a>.</p>
+
+      <p><a href="/">Kembali ke JomSubuh</a></p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,416 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Camera, CheckCircle2, MapPin, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import type { NearbyMosque, UserCoordinates } from '@/services/mosqueFinder';
+import { calculateDistanceMeters, getCurrentLocation } from '@/services/mosqueFinder';
+import type { SubuhWindowInfo } from '@/services/jakimApi';
+import { statusLabel, attendanceReason } from '@/features/attendance/attendanceLabels';
+import {
+  saveMosqueAndCreateSession,
+  submitSubuhEvidence,
+  type AttendanceRecordItem,
+  type AuthUser,
+} from '@/services/apiClient';
+
+interface SubuhCheckInModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  selectedMosque: NearbyMosque | null;
+  subuhWindow: SubuhWindowInfo | null;
+  initialCoords?: UserCoordinates | null;
+  user: AuthUser | null;
+  onRecordCreated?: (record: AttendanceRecordItem) => void;
+  lang: 'ms' | 'en';
+  isLight: boolean;
+}
+
+async function computeSha256Hex(blob: Blob): Promise<string> {
+  const buffer = await blob.arrayBuffer();
+  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export default function SubuhCheckInModal({
+  isOpen,
+  onClose,
+  selectedMosque,
+  subuhWindow,
+  initialCoords = null,
+  user,
+  onRecordCreated,
+  lang,
+  isLight,
+}: SubuhCheckInModalProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
+  const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
+  const [sha256, setSha256] = useState<string | null>(null);
+  const [coords, setCoords] = useState<UserCoordinates | null>(initialCoords);
+  const [gpsStatus, setGpsStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+    initialCoords ? 'ready' : 'idle'
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [serverRecord, setServerRecord] = useState<AttendanceRecordItem | null>(null);
+  const [previewSubmitted, setPreviewSubmitted] = useState(false);
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+  };
+
+  const startCameraAndGps = async () => {
+    setCameraError(null);
+    setCapturedUrl(null);
+    setCapturedBlob(null);
+    setSha256(null);
+    setSubmitError(null);
+    setServerRecord(null);
+    setPreviewSubmitted(false);
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError(
+        lang === 'ms'
+          ? 'Pelayar anda tidak menyokong kamera terus dalam aplikasi.'
+          : 'Your browser does not support in-app camera capture.'
+      );
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false,
+        });
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch {
+        setCameraError(
+          lang === 'ms'
+            ? 'Akses kamera diperlukan untuk tangkapan terus (tiada muat naik galeri).'
+            : 'Camera access is required for live capture (gallery uploads disabled).'
+        );
+      }
+    }
+
+    if (initialCoords) {
+      setCoords(initialCoords);
+      setGpsStatus('ready');
+    } else {
+      setGpsStatus('loading');
+    }
+    try {
+      const loc = await getCurrentLocation();
+      setCoords(loc);
+      setGpsStatus('ready');
+    } catch {
+      if (!initialCoords) setGpsStatus('error');
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      void startCameraAndGps();
+    } else {
+      stopCamera();
+    }
+    return () => {
+      stopCamera();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const accent = isLight ? 'text-emerald-700' : 'text-emerald-400';
+
+  const handleCapture = () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return;
+
+    canvas.width = video.videoWidth || 1280;
+    canvas.height = video.videoHeight || 720;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      async (blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        setCapturedBlob(blob);
+        setCapturedUrl(url);
+        stopCamera();
+        const digest = await computeSha256Hex(blob);
+        setSha256(digest);
+      },
+      'image/jpeg',
+      0.88
+    );
+  };
+
+  const handleSubmit = async () => {
+    if (!capturedBlob) return;
+    setSubmitError(null);
+
+    if (!user) {
+      setPreviewSubmitted(true);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const targetMosque = selectedMosque ?? {
+        name: lang === 'ms' ? 'Surau / Masjid Semasa' : 'Current Mosque',
+        type: 'masjid' as const,
+        latitude: coords?.latitude ?? 3.1419,
+        longitude: coords?.longitude ?? 101.6917,
+      };
+
+      const { session_id, nonce } = await saveMosqueAndCreateSession({
+        name: targetMosque.name,
+        mosque_type: targetMosque.type,
+        latitude: targetMosque.latitude,
+        longitude: targetMosque.longitude,
+      });
+
+      const record = await submitSubuhEvidence({
+        session_id,
+        nonce,
+        imageBlob: capturedBlob,
+        clientSha256: sha256 ?? undefined,
+        latitude: coords?.latitude,
+        longitude: coords?.longitude,
+        locationAccuracyM: coords?.accuracyMeters,
+        subuhTs: subuhWindow?.subuhTimestamp,
+        syurukTs: subuhWindow?.syurukTimestamp,
+      });
+
+      setServerRecord(record);
+      onRecordCreated?.(record);
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : '';
+      if (raw.toLowerCase().includes('failed to fetch') || raw.toLowerCase().includes('network')) {
+        setSubmitError(
+          lang === 'ms'
+            ? 'Pelayan rekod tidak dapat dihubungi buat masa ini.'
+            : 'Attendance server is currently unreachable.'
+        );
+      } else {
+        setSubmitError(raw || (lang === 'ms' ? 'Gagal menghantar bukti.' : 'Submission failed.'));
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const distanceToMosque =
+    coords && selectedMosque
+      ? calculateDistanceMeters(
+          coords.latitude,
+          coords.longitude,
+          selectedMosque.latitude,
+          selectedMosque.longitude
+        )
+      : null;
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      aria-label={lang === 'ms' ? 'Tangkapan bukti Subuh' : 'Subuh evidence capture'}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`relative w-full max-w-md rounded-2xl border p-4 sm:p-5 shadow-2xl ${
+          isLight
+            ? 'bg-white border-slate-200 text-slate-900'
+            : 'bg-[#111615] border-white/15 text-zinc-100'
+        }`}
+      >
+        <div
+          className={`flex items-center justify-between pb-2.5 border-b ${
+            isLight ? 'border-slate-200' : 'border-white/10'
+          }`}
+        >
+          <div>
+            <span className={`text-[10px] font-bold uppercase tracking-widest ${accent}`}>
+              {lang === 'ms' ? 'Tangkapan Bukti Subuh' : 'Subuh Evidence Capture'}
+            </span>
+            <h3 className="text-sm sm:text-base font-extrabold tracking-tight">
+              {selectedMosque?.name ?? (lang === 'ms' ? 'Masjid / Surau Pilihan' : 'Selected Mosque')}
+            </h3>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="mt-3 space-y-2.5">
+          <div className="relative h-40 sm:h-44 w-full overflow-hidden rounded-xl border border-white/10 bg-black/70 flex items-center justify-center">
+            {capturedUrl ? (
+              <img src={capturedUrl} alt="Captured mosque evidence" className="h-full w-full object-cover" />
+            ) : cameraError ? (
+              <div className="p-5 text-center space-y-2">
+                <Camera className={`w-8 h-8 mx-auto ${isLight ? 'text-emerald-600/60' : 'text-emerald-400/60'}`} />
+                <p className="text-xs opacity-80">{cameraError}</p>
+              </div>
+            ) : (
+              <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
+            )}
+            <canvas ref={canvasRef} className="hidden" />
+          </div>
+
+          <p className="text-[11px] opacity-70 leading-relaxed">
+            {lang === 'ms'
+              ? 'Rakam bahagian luar/persekitaran surau atau masjid. Elakkan merakam wajah jemaah demi privasi.'
+              : 'Frame the mosque exterior or surroundings. Avoid capturing worshippers’ faces for privacy.'}
+          </p>
+
+          <div
+            className={`rounded-xl border px-3 py-2 text-[11px] flex items-center justify-between ${
+              isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
+            }`}
+          >
+            <span className="opacity-75">
+              {lang === 'ms' ? 'Tempoh Rekod Subuh' : 'Subuh Record Window'}
+            </span>
+            <span className="font-semibold tabular-nums">
+              {subuhWindow
+                ? lang === 'ms'
+                  ? `${subuhWindow.subuhTime} - ${subuhWindow.checkInCloseTime} (15 minit)`
+                  : `${subuhWindow.subuhTime} - ${subuhWindow.checkInCloseTime} (15 mins)`
+                : '--:--'}
+            </span>
+          </div>
+
+          {submitError && (
+            <p className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
+              {submitError}
+            </p>
+          )}
+
+          {serverRecord ? (
+            (() => {
+              const isVerified = serverRecord.status === 'verified';
+              return (
+                <div
+                  className={`rounded-xl border px-3 py-2.5 flex items-center gap-2.5 text-xs ${
+                    isVerified
+                      ? 'border-emerald-500/30 bg-emerald-500/10'
+                      : 'border-red-500/30 bg-red-500/10'
+                  }`}
+                >
+                  {isVerified ? (
+                    <CheckCircle2 className={`w-4 h-4 shrink-0 ${accent}`} />
+                  ) : (
+                    <span className="w-4 h-4 rounded-full bg-red-500/20 text-red-500 inline-flex items-center justify-center shrink-0">
+                      <X className="w-3 h-3" />
+                    </span>
+                  )}
+                  <p
+                    className={`font-semibold text-xs truncate ${
+                      isVerified
+                        ? isLight
+                          ? 'text-emerald-800'
+                          : 'text-emerald-300'
+                        : isLight
+                        ? 'text-red-700'
+                        : 'text-red-300'
+                    }`}
+                  >
+                    {isVerified
+                      ? statusLabel(serverRecord.status, lang)
+                      : attendanceReason(serverRecord.reason_summary, lang) ||
+                        statusLabel(serverRecord.status, lang)}
+                  </p>
+                </div>
+              );
+            })()
+          ) : previewSubmitted ? (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex items-start gap-2.5 text-xs">
+              <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${accent}`} />
+              <div>
+                <p className={`font-bold ${isLight ? 'text-emerald-800' : 'text-emerald-300'}`}>
+                  {lang === 'ms'
+                    ? 'Mod Pratonton: Log Masuk Google untuk simpan rekod'
+                    : 'Preview Mode: Sign in with Google to save records'}
+                </p>
+                <p className="opacity-75 text-[11px] mt-0.5">
+                  {lang === 'ms'
+                    ? 'Selepas log masuk dengan akaun Google anda, bukti akan disahkan dan disimpan secara peribadi.'
+                    : 'Once signed in with your Google account, your attendance evidence is verified and stored privately.'}
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex items-center gap-2 pt-1">
+            {!capturedUrl ? (
+              <button
+                onClick={handleCapture}
+                disabled={Boolean(cameraError)}
+                className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition-all hover:bg-emerald-400 disabled:opacity-40"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>{lang === 'ms' ? 'Tangkap Bukti Subuh' : 'Capture Subuh Photo'}</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={() => void startCameraAndGps()}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 px-3.5 text-xs font-semibold transition-colors hover:bg-white/[0.06]"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{lang === 'ms' ? 'Semula' : 'Retake'}</span>
+                </button>
+                <button
+                  onClick={() => void handleSubmit()}
+                  disabled={submitting || Boolean(serverRecord) || previewSubmitted}
+                  className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition-all hover:bg-emerald-400 disabled:opacity-60"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>
+                    {submitting
+                      ? lang === 'ms'
+                        ? 'Mengesahkan...'
+                        : 'Verifying...'
+                      : serverRecord
+                      ? lang === 'ms'
+                        ? 'Disimpan'
+                        : 'Saved'
+                      : lang === 'ms'
+                      ? 'Sahkan Bukti'
+                      : 'Submit Evidence'}
+                  </span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
