@@ -1,11 +1,105 @@
-# JomSubuh Threat Model
+# Threat Model
 
-| Threat | Implemented Mitigation | Residual Risk / Limitation |
-|---|---|---|
-| **Reusing old photos** | Single-use server challenge nonce (`POST /v1/capture-sessions`), exact `SHA-256` duplicate rejection (`EXACT_DUPLICATE_IMAGE`), and 64-bit perceptual aHash similarity check (`SIMILAR_IMAGE_DETECTED` -> `pending_review`). | A fresh photo can still be staged or taken of another screen. |
-| **Replay requests** | Nonce hash stored on server; consumed immediately on first `finalise` call (`409 Conflict` on reuse); 5-minute TTL. | Offline check-in is deferred from MVP. |
-| **Client data tampering** | Server independently decodes image via Pillow, recalculates `SHA-256`, and never accepts a client-supplied `verified` status. | GPS coordinates from the browser remain an untrusted signal. |
-| **GPS spoofing** | Geofence check accounts for reported `location_accuracy_m` and routes ambiguous distances to `pending_review`. | Browsers do not provide hardware GPS attestation. |
-| **IDOR / unauthorized access** | Every `/v1/attendance/{id}` and `/v1/attendance/{id}/image` query enforces `record.user_id == current_user.id` and returns `404` otherwise. | Depends on `JWT_SECRET_KEY` secrecy. |
-| **Abuse / spam** | Sliding-window rate limiting on `/v1/auth/google`, `/v1/capture-sessions`, and `/v1/attendance/finalise` (`429`). | In-memory limiter is per-process; use Redis/Cloudflare Rate Limiting for multi-worker production. |
-| **Privacy / PII leakage** | Private-by-default records, no facial recognition, no continuous background GPS, opaque R2 object keys, JSON data export, and full account + image deletion (`DELETE /v1/account`). | None for MVP scope. |
+This document covers the JomSubuh threat model for its current scope: a public Subuh attendance PWA for any surau or mosque, with under 200 active users per deployment.
+
+## Assets
+
+| Asset | Location | Why it matters |
+| :--- | :--- | :--- |
+| Google identity and profile | OIDC response, database | Identifies the user and personalises records |
+| Session JWT | `HttpOnly` cookie and optional Bearer header | Grants account access |
+| Device sessions | `user_sessions` table | Supports revocation and active-device listing |
+| Location coordinates | Request body, database on attendance | Proves mosque proximity |
+| Evidence photo | Request memory, optional private R2 | Attendance proof and privacy-sensitive media |
+| Attendance records and checks | Database | Streaks, review decisions, and audit trail |
+| JWT secret and Google client ID | Backend environment | Token integrity and sign-in |
+| R2 credentials and database URL | Backend environment | Data and evidence access |
+
+## Trust boundaries
+
+```text
+Untrusted browser
+  |  HTTPS /v1/* with cookie or bearer token
+  v
+FastAPI backend
+  |-- SQLAlchemy -> PostgreSQL or SQLite
+  |-- JAKIM API for prayer times
+  |-- OpenStreetMap Overpass for mosques
+  |-- Google OIDC for identity
+  `-- R2 private bucket for optional evidence
+
+Operator
+  |-- environment variables
+  |-- deployment platform
+  `-- database and backups
+```
+
+The browser is untrusted. A client can change coordinates, time, image bytes, headers, and JavaScript at will. The server must not trust any of them without a check.
+
+## Threats and mitigations
+
+| Threat | Mitigation | Residual risk |
+| :--- | :--- | :--- |
+| Reusing an old photo | One-time nonce challenge, exact SHA-256 duplicate rejection, perceptual hash for near-duplicates, and one verified record per user per day. | A unique photo of another screen or a staged scene can still pass. |
+| Replaying a capture nonce | Nonce hash stored server side, five-minute TTL, and atomic consumption. A concurrent reuse returns `409`. | A stolen nonce can be used once before the legitimate request. |
+| Client tampering | Server decodes the image with Pillow, recomputes SHA-256, and decides the status. Client-supplied `verified` fields are ignored. | Browser GPS and client time remain untrusted signals. |
+| GPS spoofing and accuracy abuse | Haversine distance must be inside 150m to pass. Reported accuracy does not extend the pass radius. Ambiguous cases go to `pending_review`. | Browsers do not provide hardware GPS attestation. |
+| Upload memory or disk exhaustion | `MAX_UPLOAD_BYTES`, `MAX_JSON_BODY_BYTES`, bounded reads, and `MAX_IMAGE_PIXELS`. Oversized requests return `413` or `400`. | A sustained distributed upload attack still consumes bandwidth. Add a proxy body limit. |
+| IDOR or cross-user access | Attendance detail and image endpoints check ownership. Capture sessions check ownership. Owner routes require an allowlisted email. | Requires correct application code and database permissions. |
+| XSS and session theft | React escaping, server-side sanitisation, HttpOnly cookie for new sessions, CSP without inline scripts, and clearing of migrated legacy tokens. | A malicious browser extension or platform compromise can act inside the session. |
+| CSRF | Session cookies are `SameSite` scoped. Unsafe cookie requests require an allowlisted `Origin` header. | Misconfigured CORS or SameSite can weaken the control. |
+| Credential stuffing and abuse | Database-backed sliding-window rate limits on login, mosque creation, capture sessions, attendance, and client errors. Google OIDC only. | Distributed IPs can still attempt logins. Add an edge rate limit if needed. |
+| Production misconfiguration | The app refuses to start with a default or short JWT secret, insecure cookie, localhost CORS, missing Google Client ID, or Subuh enforcement disabled. | An operator can still deploy with a weak but valid secret or over-broad CORS. |
+| Prayer time or mosque registry outage | JAKIM and OSM checks fail closed to `pending_review`. The owner can review the record manually. | A long outage delays verification. |
+| Evidence or PII leakage | Private records, no public leaderboard, no facial recognition, zero-retention default, private R2, and account export/deletion. | Logs and backups must be protected by the operator. |
+| Supply chain | Lockfile, Dependabot, CI checks, npm audit, pip-audit, and review before merging. | A malicious release inside an allowed range still needs human review. |
+
+## Control map
+
+| Control | Location |
+| :--- | :--- |
+| Google OIDC verification | `backend/app/auth.py` |
+| JWT sessions, device sessions, and revocation | `backend/app/auth.py`, `backend/app/main.py` |
+| Production security validation | `backend/app/config.py` |
+| Request size limits and security headers | `backend/app/main.py` |
+| Image, duplicate, geofence, and window checks | `backend/app/verification.py` |
+| JAKIM prayer window | `backend/app/jakim.py` |
+| OSM mosque registry | `backend/app/mosque_registry.py` |
+| Database rate limiting | `backend/app/rate_limit.py` |
+| Private evidence storage | `backend/app/storage.py` |
+| Daily attendance uniqueness | `backend/app/main.py` |
+| Client error reporting | `backend/app/main.py`, `src/services/apiClient.ts` |
+| CSP and headers | `backend/app/main.py`, `vite.config.ts` |
+| Account export and deletion | `backend/app/main.py` |
+| CI, dependency updates, and uptime | `.github/workflows/`, `.github/dependabot.yml` |
+
+## Verification
+
+Run before a release:
+
+```powershell
+npm run typecheck
+npm test
+npm run test:e2e
+$env:PYTHONPATH="backend"
+backend\.venv\Scripts\pytest.exe backend\tests -q
+backend\.venv\Scripts\ruff.exe check --config backend\ruff.toml backend\app backend\tests
+```
+
+Manual checks:
+
+- Login, logout, and revoke another device session.
+- Reuse a capture nonce and confirm `409`.
+- Submit a duplicate image and confirm rejection.
+- Submit from outside 150m and confirm rejection or review.
+- Submit outside the Subuh window and confirm rejection or review.
+- Submit a second verified record for the same day and confirm `409`.
+- Verify `/readyz`, `/health`, and the security headers.
+- Confirm the app refuses to start with an unsafe production configuration.
+
+## Known limitations
+
+- A determined user can spoof browser geolocation.
+- A unique but old photo can pass unless liveness or hardware attestation is added.
+- JAKIM and OpenStreetMap availability directly affect verification.
+- The deployment operator is responsible for database, R2, backup, and log security.

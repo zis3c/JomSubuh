@@ -1,89 +1,200 @@
 # JomSubuh
 
-Aplikasi **PWA (Progressive Web App)** moden dan minimalis yang memfokuskan kepada **solat Subuh berjemaah sahaja** — dilengkapi waktu Subuh rasmi **JAKIM**, pengesanan automatik **surau & masjid berdekatan**, log masuk **Google SSO sahaja**, serta pengesahan bukti kehadiran di pelayan (**FastAPI + PostgreSQL/SQLite + Cloudflare R2**).
+![React](https://img.shields.io/badge/React-19.x-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?logo=vite&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4.x-38B2AC?logo=tailwindcss&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-Ready-orange?logo=pwa&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 
-## Ciri Utama (Fasa 1)
-- **Fokus Subuh Sahaja:** Tetingkap Subuh–Syuruk langsung daripada API JAKIM (`api.waktusolat.app`) dengan auto-kesan zon GPS.
-- **Auto-Kesan Surau & Masjid:** OpenStreetMap Overpass API (percuma, tanpa kunci API) + pautan arah Google Maps.
-- **Google SSO Sahaja:** Pengesahan OIDC ID Token di pelayan FastAPI tanpa kata laluan.
-- **Pengesahan Bukti Pelayan:** Sesi cabaran sekali guna (*one-time nonce*), semakan imej Pillow, pengiraan `SHA-256` di pelayan, pengesanan gambar pendua, semakan geofence + ketepatan GPS, dan kawalan pemilikan ketat (anti-IDOR).
-- **Simpanan Privasi:** Menyokong **Cloudflare R2** (bucket peribadi) dengan fallback folder peribadi tempatan untuk pembangunan.
+<p align="center">
+  <img src="./public/icon.svg" alt="JomSubuh" width="96" />
+</p>
 
-## Cara Jalankan Secara Tempatan
+JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **any surau or mosque chosen by the user**. Prayer times come from JAKIM, nearby mosques are discovered through OpenStreetMap, and attendance evidence is verified by a FastAPI backend.
 
-### 1. Frontend PWA (Vite + React + Tailwind)
+> [!IMPORTANT]
+> JomSubuh is an independent project. It is not an official JAKIM app, not an official portal of any mosque, and is not endorsed by any university. Prayer times come from the JAKIM API and mosque data comes from OpenStreetMap.
+
+> [!NOTE]
+> By default, evidence photos are processed in server memory and are not retained after verification. Device location is sent to JAKIM and OpenStreetMap for prayer times and mosque discovery. Sessions use a secure `HttpOnly` cookie. See the [Privacy Notice](public/privacy.html) and [Terms](public/terms.html).
+
+## Core Features
+
+### Prayer times and mosques
+
+- **Subuh only:** a 15-minute window after the Subuh azan until Syuruk, using JAKIM times.
+- **Automatic zone detection:** the JAKIM zone is resolved from device coordinates and reused on later visits.
+- **Any mosque:** nearby surau and mosques are found through OpenStreetMap Overpass, with distance and Google Maps directions.
+- **Registry verification:** mosque coordinates are checked against OSM before a record can become `verified`. If OSM is unavailable, the record goes to `pending_review`.
+
+### Attendance and records
+
+- **Live camera only:** in-app capture through `getUserMedia`, with no gallery upload.
+- **Server verification:** one-time nonce challenge, Pillow image checks, `SHA-256`, perceptual hash for near-duplicate photos, a 150m geofence, and the JAKIM prayer window.
+- **One record per day:** only one `verified` record per user for each Malaysia date (UTC+8).
+- **Streaks and badges:** 14-day history, current streak, best streak, and private badges with no public leaderboard.
+- **Monthly calendar:** daily status for `verified`, `pending_review`, and `rejected` records.
+
+### Account and privacy
+
+- **Google SSO only:** OIDC verification on the server. No passwords are stored.
+- **HttpOnly sessions:** per-device session tracking, revoke a device, revoke other sessions, and token revocation.
+- **Export and delete:** JSON export and full account deletion including records and evidence.
+- **Owner Inspector:** the deployment owner can review, approve, or reject `pending_review` records.
+
+### PWA and UI
+
+- **Installable PWA:** installable from a mobile browser, with a Workbox service worker and an offline shell.
+- **Bilingual:** Bahasa Melayu and English.
+- **Themes:** dark, light, and an accent colour.
+- **Responsive:** designed for phones first.
+
+## Security
+
+- Verification happens on the server, never on the client.
+- One-time camera nonces and duplicate image checks.
+- The geofence does not grant extra distance from client-reported accuracy.
+- Input limits for JSON size, upload size, and image pixel count.
+- Shared rate limiting backed by the database.
+- The app refuses to start in production when security configuration is incomplete.
+- Security headers, CSP, HSTS, and `HttpOnly` cookies in production.
+- The Docker backend runs as a non-root user.
+
+See the [Threat Model](docs/THREAT_MODEL.md) and [Security Policy](docs/SECURITY.md) for details.
+
+## Tech Stack
+
+**Frontend**
+
+- React 19, TypeScript 6, Vite 8, Tailwind CSS 4
+- `vite-plugin-pwa` with Workbox
+- Lucide React, Lenis
+- Vitest and Playwright
+
+**Backend**
+
+- Python 3.12, FastAPI, SQLAlchemy 2
+- SQLite for development, PostgreSQL for production
+- Alembic migrations
+- Google OIDC (`google-auth`), PyJWT
+- Pillow for image processing
+- Ruff for linting
+
+**Infrastructure**
+
+- Cloudflare Pages and `_headers`
+- Cloudflare R2 private bucket (optional)
+- Docker Compose for the backend and PostgreSQL
+- GitHub Actions, Dependabot, and an uptime workflow
+
+## Quick Start
+
+Requirements:
+
+- Node.js `^20.19.0` or `>=22.12.0` (v22 recommended)
+- Python 3.12+
+- npm
+
 ```powershell
 npm install
-npm run dev
-```
-Buka `http://localhost:5173`.
+Copy-Item .env.example .env
 
-### 2. Backend FastAPI
-```powershell
 python -m venv backend\.venv
 backend\.venv\Scripts\pip.exe install -r backend\requirements.txt
+Copy-Item backend\.env.example backend\.env
+
 $env:PYTHONPATH="backend"
+backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
 backend\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
 ```
 
-### 3. Ujian & Binaan
-```powershell
-# Ujian backend (Pytest)
-$env:PYTHONPATH="backend"; backend\.venv\Scripts\pytest.exe backend\tests -v
+In a second terminal:
 
-# Semakan jenis & binaan PWA
-npm run typecheck
-npm run build
+```powershell
+npm run dev
 ```
 
-## Production Checklist (WAJIB)
+Open `http://localhost:5173`. Without a Google Client ID, the sign-in button uses the dev account `dev:jemaah@jomsubuh.my`. For real Google SSO, set the same `VITE_GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_ID`.
 
-1. **Environment**
-   - Set `ENVIRONMENT=production` pada backend.
-   - `JWT_SECRET_KEY` mesti rawak 32+ bait (jangan guna default).
-   - `GOOGLE_CLIENT_ID` backend mesti sama dengan `VITE_GOOGLE_CLIENT_ID` frontend.
-   - `CORS_ORIGINS` dan `TRUSTED_HOSTS` mesti tepat (contoh: `https://jomsubuh.zis3c.dev,https://jomsubuh-api.zis3c.dev`).
-   - `TRUST_PROXY_HEADERS=true` jika backend di belakang Cloudflare/nginx yang menetapkan `CF-Connecting-IP` atau `X-Forwarded-For`.
-   - `ENFORCE_SUBUH_WINDOW=true` untuk pengesahan Subuh menggunakan waktu JAKIM di pelayan.
-   - App akan enggan start di production jika JWT secret masih default/kurang 32 aksara, cookie tidak secure, CORS masih localhost, Google Client ID kosong, atau `ENFORCE_SUBUH_WINDOW=false`.
-   - `STORE_RAW_EVIDENCE=false` untuk mod privasi sifar simpanan, atau konfigurasi R2 bucket peribadi jika bukti foto perlu disimpan.
-   - Had input: `MAX_JSON_BODY_BYTES`, `MAX_UPLOAD_BYTES`, dan `MAX_IMAGE_PIXELS`. Upload dibaca secara bounded dan imej melebihi had pixel ditolak.
-   - Satu rekod `verified` sahaja dibenarkan untuk setiap pengguna bagi setiap tarikh Malaysia (UTC+8). Geofence kekal 150m; laporan accuracy tidak memberi jarak tambahan.
+Full guide: [Installation](docs/INSTALLATION.md).
 
-2. **Database dan migrasi**
-   - Gunakan PostgreSQL: `DATABASE_URL=postgresql+psycopg://user:password@host:5432/jomsubuh`.
-   - Jalankan migrasi sebelum mula: `backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head`.
-   - Jangan biarkan `create_all` membuat skema di production; ia hanya aktif untuk `ENVIRONMENT=development`.
-   - Backup pangkalan data secara berkala dan uji proses restore.
+## Project Structure
 
-3. **Cookie dan CSRF**
-   - Sesi baharu menggunakan cookie `HttpOnly` (`SESSION_COOKIE_SECURE=true` di production).
-   - Jika frontend dan API berada pada domain berbeza: `SESSION_COOKIE_SAMESITE=none` dan pastikan kedua-duanya HTTPS.
-   - Request yang mengubah data dengan cookie mesti menghantar `Origin` yang tersenarai dalam `CORS_ORIGINS`.
+```text
+JomSubuh/
+├── backend/
+│   ├── app/                 # FastAPI, auth, verification, storage, JAKIM, OSM
+│   ├── migrations/          # Alembic
+│   ├── tests/               # Pytest
+│   ├── Dockerfile
+│   └── requirements.txt
+├── docs/                    # Architecture, API, operations, security, threat model
+├── e2e/                     # Playwright
+├── functions/               # Cloudflare Pages mosque proxy
+├── public/                  # Icon, privacy, terms, security page, headers
+├── scripts/                 # Backup and tooling
+├── src/
+│   ├── components/          # Shared components
+│   ├── features/            # auth, checkin, dashboard, landing, pwa
+│   ├── services/            # API client, JAKIM, mosque finder
+│   ├── styles/              # Tailwind entry and theme helpers
+│   └── utils/
+├── docker-compose.prod.yml
+├── package.json
+├── playwright.config.ts
+└── vite.config.ts
+```
 
-4. **Frontend dan header keselamatan**
-   - `npm run build` menghasilkan `dist/_headers` dan `dist/_redirects` untuk Cloudflare Pages (CSP, HSTS, X-Frame-Options, Permissions-Policy).
-   - Pastikan `VITE_API_BASE_URL` menunjuk ke API HTTPS production sebelum build; nilai ini dimasukkan ke CSP `connect-src`.
-   - Jangan tanggalkan service worker update: `skipWaiting`, `clientsClaim`, dan `cleanupOutdatedCaches` sudah diaktifkan.
+## Documentation
 
-5. **Operasi dan pemantauan**
-   - Health check: `GET /health`; readiness: `GET /readyz`.
-   - Log backend ialah JSON satu baris (`event=request` / `request_failed` / `client_error`) dan ada `X-Request-ID`.
-   - Frontend menghantar ralat ke `POST /v1/client-errors` (rate limited) untuk pemantauan tanpa perkhidmatan pihak ketiga.
-   - CI GitHub Actions menjalankan typecheck, unit test, build, Playwright e2e, dan ujian backend.
-   - Dependabot disediakan untuk npm, pip, dan GitHub Actions.
+| Document | Contents |
+| :--- | :--- |
+| [Installation](docs/INSTALLATION.md) | Local setup, environment, database, deployment, Docker, troubleshooting. |
+| [Architecture](docs/ARCHITECTURE.md) | Frontend and backend components, data flow, auth, attendance pipeline, storage. |
+| [API Reference](docs/API.md) | Endpoints, payloads, status codes, rate limits, and auth. |
+| [Threat Model](docs/THREAT_MODEL.md) | Assets, trust boundaries, threats, mitigations, residual risks, control map. |
+| [Operations](docs/OPERATIONS.md) | Deployment, migrations, backups, monitoring, key rotation, incidents, production checklist. |
+| [Security Policy](docs/SECURITY.md) | How to report vulnerabilities and a summary of security controls. |
+| [Contributing](docs/CONTRIBUTING.md) | How to contribute, tests, and commit style. |
+| [Privacy Notice](public/privacy.html) | Data collected, purpose, third parties, retention. |
+| [Terms](public/terms.html) | Terms of use. |
+| [Security Page](public/security.html) | User-facing security summary. |
 
-6. **Semakan keselamatan**
-   - `npm audit --omit=dev` dan `pip-audit -r backend/requirements.txt` sebelum release.
-   - Pastikan `.env`, `*.db`, `backend/local_evidence/`, dan `dev-dist/` tidak pernah di-commit (lihat `.gitignore`).
-   - Uji: login, logout (token lama mesti 401), check-in dalam/luar waktu Subuh, rate limit, dan header keselamatan.
+## Production
 
-7. **Integriti masjid**
-   - `REQUIRE_MOSQUE_REGISTRY_VERIFICATION=true` menyemak koordinat masjid dengan OpenStreetMap sebelum rekod boleh disahkan. Jika OSM tidak dapat dihubungi, rekod masuk `pending_review`.
-   - Pemilik boleh semak rekod pending dalam Owner Inspector (Sahkan/Tolak).
+The full checklist is in [Operations](docs/OPERATIONS.md). In short:
 
-8. **Backup, Docker, dan uptime**
-   - Backup: `powershell -File scripts\backup.ps1` (SQLite/PostgreSQL + evidence, auto-hapus backup >30 hari).
-   - Deploy backend: `docker compose -f docker-compose.prod.yml up -d --build` (perlu env `POSTGRES_PASSWORD`, `JWT_SECRET_KEY`, `GOOGLE_CLIENT_ID`, `CORS_ORIGINS`, `OWNER_EMAILS`).
-   - Uptime: set repository variable `PRODUCTION_HEALTH_URL` ke `https://<api>/readyz`; workflow `uptime.yml` menyemak setiap 15 minit.
-   - Lint backend: `ruff check --config backend/ruff.toml backend/app backend/tests`.
+- Set `ENVIRONMENT=production`, a 32+ character JWT secret, secure cookies, HTTPS CORS origins, a Google Client ID, and `ENFORCE_SUBUH_WINDOW=true`.
+- Use PostgreSQL and run `alembic upgrade head` before starting.
+- Build the frontend with `VITE_API_BASE_URL` pointing to the HTTPS API.
+- Configure backups, logs, `/readyz`, an uptime monitor, and the non-root Docker image.
+- The app refuses to start when production security configuration is incomplete.
+
+## Contributing
+
+Read [Contributing](docs/CONTRIBUTING.md). Before opening a pull request:
+
+```powershell
+npm run typecheck
+npm test
+npm run test:e2e
+$env:PYTHONPATH="backend"; backend\.venv\Scripts\pytest.exe backend\tests -q
+backend\.venv\Scripts\ruff.exe check --config backend\ruff.toml backend\app backend\tests
+```
+
+## Reporting security issues
+
+Do not open a public issue for a security vulnerability. Report it privately to the project owner as described in the [Security Policy](docs/SECURITY.md). Never include credentials, session tokens, or real photos in a report.
+
+## License
+
+There is no `LICENSE` file in this repository. Contact the project owner before redistributing the code or assets.
+
+## Acknowledgements
+
+- JAKIM and `api.waktusolat.app` for prayer time data.
+- OpenStreetMap and the Overpass providers for mosque data.
+- Google Identity Services for sign-in.
+- Cloudflare for hosting, R2, and Pages Functions.
