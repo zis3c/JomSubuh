@@ -50,7 +50,7 @@ export default function LandingPage({
 
   return (
     <div
-      className={`relative isolate overflow-x-clip transition-colors duration-300 ${
+      className={`relative isolate overflow-x-clip transition-colors duration-150 ${
         isLight ? 'bg-[#F8FAFC] text-slate-900' : 'bg-[#090C0B] text-zinc-100'
       }`}
     >

@@ -73,7 +73,7 @@ export default function HeroSection({ lang, isLight }: HeroSectionProps) {
     >
       <div className="absolute inset-0 pointer-events-none overflow-hidden flex items-center justify-center">
         <div
-          className={`w-[720px] h-[720px] rounded-full blur-[120px] opacity-25 ${
+          className={`w-[720px] h-[720px] rounded-full blur-[120px] opacity-25 transform-gpu ${
             isLight
               ? 'bg-[radial-gradient(circle,_rgba(16,185,129,0.45)_0%,_transparent_70%)]'
               : 'bg-[radial-gradient(circle,_rgba(16,185,129,0.28)_0%,_transparent_70%)]'
