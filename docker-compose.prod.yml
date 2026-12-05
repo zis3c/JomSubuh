@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jomsubuh
+      POSTGRES_USER: jomsubuh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jomsubuh -d jomsubuh"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg://jomsubuh:${POSTGRES_PASSWORD}@db:5432/jomsubuh
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID}
+      CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS}
+      TRUSTED_HOSTS: "${TRUSTED_HOSTS:-*}"
+      TRUST_PROXY_HEADERS: "true"
+      SESSION_COOKIE_SECURE: "true"
+      SESSION_COOKIE_SAMESITE: ${SESSION_COOKIE_SAMESITE:-lax}
+      ENFORCE_SUBUH_WINDOW: "true"
+      REQUIRE_MOSQUE_REGISTRY_VERIFICATION: "true"
+      OWNER_EMAILS: ${OWNER_EMAILS:?set OWNER_EMAILS}
+    ports:
+      - "8000:8000"
+    volumes:
+      - evidence:/app/backend/local_evidence
+
+volumes:
+  pgdata:
+  evidence:

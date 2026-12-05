@@ -1,0 +1,118 @@
+import { Moon, Sun } from 'lucide-react';
+import type { AuthUser } from '@/services/apiClient';
+import GoogleSignInButton from '@/features/auth/GoogleSignInButton';
+import { iconButtonClass, mutedTextClass } from '@/styles/theme';
+import { scrollToSection, smoothScrollToY } from './scroll';
+
+interface LandingHeaderProps {
+  user?: AuthUser | null;
+  lang: 'ms' | 'en';
+  setLang: (lang: 'ms' | 'en') => void;
+  isLight: boolean;
+  setIsLight: (val: boolean) => void;
+  onOpenDashboard?: () => void;
+  onAuthenticated: (user: AuthUser) => void;
+}
+
+const NAV_ITEMS = [
+  { id: 'features', ms: 'Ciri', en: 'Features' },
+  { id: 'rules', ms: 'Syarat', en: 'Rules' },
+  { id: 'why-strict', ms: 'Prinsip', en: 'Principle' },
+  { id: 'hadith', ms: 'Hadis', en: 'Hadith' },
+  { id: 'install', ms: 'Pasang', en: 'Install' },
+  { id: 'faq', ms: 'FAQ', en: 'FAQ' },
+] as const;
+
+export default function LandingHeader({
+  user = null,
+  lang,
+  setLang,
+  isLight,
+  setIsLight,
+  onOpenDashboard,
+  onAuthenticated,
+}: LandingHeaderProps) {
+  const mutedText = mutedTextClass(isLight);
+  const iconBtnClass = iconButtonClass(isLight);
+
+  return (
+    <header
+      className={`sticky top-0 z-40 pt-[env(safe-area-inset-top)] backdrop-blur-md border-b ${
+        isLight ? 'bg-white/85 border-slate-200' : 'bg-[#090C0B]/85 border-white/10'
+      }`}
+    >
+      <div className="max-w-6xl mx-auto h-14 px-4 sm:px-6 grid grid-cols-2 md:grid-cols-3 items-center">
+        <a
+          href="#hero"
+          onClick={(e) => {
+            e.preventDefault();
+            smoothScrollToY(0);
+          }}
+          className="flex items-center gap-2 justify-self-start"
+        >
+          <img src="/icon.svg" alt="JomSubuh" className="w-6 h-6 rounded-md shrink-0" />
+          <span className="font-bold text-sm tracking-tight">
+            Jom<span className="text-emerald-500">Subuh</span>
+          </span>
+        </a>
+
+        <nav
+          className={`hidden md:flex items-center justify-center gap-5 text-xs font-medium ${mutedText}`}
+        >
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection(item.id);
+              }}
+              className="hover:text-emerald-500 transition-colors"
+            >
+              {item[lang]}
+            </a>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-1 sm:gap-1.5 justify-self-end">
+          <button
+            onClick={() => setLang(lang === 'ms' ? 'en' : 'ms')}
+            className={`h-8 px-2 sm:px-2.5 rounded-lg text-[11px] font-semibold border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
+          >
+            {lang === 'ms' ? 'EN' : 'BM'}
+          </button>
+          <button
+            onClick={() => setIsLight(!isLight)}
+            aria-label="Toggle theme"
+            className={`h-8 w-8 rounded-lg border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
+          >
+            {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+          </button>
+          {user ? (
+            <button
+              onClick={onOpenDashboard}
+              className={`h-8 px-2 sm:px-2.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition-colors inline-flex items-center gap-1.5 max-w-[125px] sm:max-w-none ${iconBtnClass}`}
+            >
+              {user.avatar_url && (
+                <img
+                  src={user.avatar_url}
+                  alt={user.display_name || 'Profile'}
+                  referrerPolicy="no-referrer"
+                  className="w-4 h-4 rounded-sm object-cover shrink-0"
+                />
+              )}
+              <span className="truncate">Dashboard</span>
+            </button>
+          ) : (
+            <GoogleSignInButton
+              mode="signin"
+              onSuccess={onAuthenticated}
+              lang={lang}
+              isLight={isLight}
+            />
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
