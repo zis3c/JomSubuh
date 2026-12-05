@@ -74,7 +74,7 @@ def run_stress():
             start = time.perf_counter()
             cap = client.post("/v1/capture-sessions", headers=hdr, json={"mosque_id": mid}).json()
             fin = client.post(
-                "/v1/attendance/finalise",
+                "/v1/attendance/check-in",
                 headers=hdr,
                 data={
                     "session_id": cap["session_id"],

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, CheckCircle2, MapPin, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import { Camera, CheckCircle2, Loader2, MapPin, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import type { NearbyMosque, UserCoordinates } from '@/services/mosqueFinder';
 import { calculateDistanceMeters, getCurrentLocation } from '@/services/mosqueFinder';
 import type { SubuhWindowInfo } from '@/services/jakimApi';
@@ -57,6 +57,14 @@ export default function SubuhCheckInModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [serverRecord, setServerRecord] = useState<AttendanceRecordItem | null>(null);
   const [previewSubmitted, setPreviewSubmitted] = useState(false);
+  const [liveNowSec, setLiveNowSec] = useState(() => Math.floor(Date.now() / 1000));
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setLiveNowSec(Math.floor(Date.now() / 1000));
+    const timer = window.setInterval(() => setLiveNowSec(Math.floor(Date.now() / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [isOpen]);
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -271,7 +279,17 @@ export default function SubuhCheckInModal({
         <div className="mt-3 space-y-2.5">
           <div className="relative h-40 sm:h-44 w-full overflow-hidden rounded-xl border border-white/10 bg-black/70 flex items-center justify-center">
             {capturedUrl ? (
-              <img src={capturedUrl} alt="Captured mosque evidence" className="h-full w-full object-cover" />
+              <>
+                <img src={capturedUrl} alt="Captured mosque evidence" className="h-full w-full object-cover" />
+                {submitting && (
+                  <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 text-white">
+                    <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
+                    <span className="text-[11px] font-semibold tracking-tight">
+                      {lang === 'ms' ? 'Menyemak lokasi & bukti...' : 'Checking location & evidence...'}
+                    </span>
+                  </div>
+                )}
+              </>
             ) : cameraError ? (
               <div className="p-5 text-center space-y-2">
                 <Camera className={`w-8 h-8 mx-auto ${isLight ? 'text-emerald-600/60' : 'text-emerald-400/60'}`} />
@@ -290,20 +308,73 @@ export default function SubuhCheckInModal({
           </p>
 
           <div
-            className={`rounded-xl border px-3 py-2 text-[11px] flex items-center justify-between ${
+            className={`rounded-xl border px-3 py-2 text-[11px] leading-normal space-y-1 ${
               isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
             }`}
           >
-            <span className="opacity-75">
-              {lang === 'ms' ? 'Tempoh Rekod Subuh' : 'Subuh Record Window'}
-            </span>
-            <span className="font-semibold tabular-nums">
-              {subuhWindow
-                ? lang === 'ms'
-                  ? `${subuhWindow.subuhTime} - ${subuhWindow.checkInCloseTime} (15 minit)`
-                  : `${subuhWindow.subuhTime} - ${subuhWindow.checkInCloseTime} (15 mins)`
-                : '--:--'}
-            </span>
+            {(() => {
+              const liveTimeStr = new Date(liveNowSec * 1000)
+                .toLocaleTimeString('en-US', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                  hour12: true,
+                })
+                .toLowerCase();
+              const inWindow =
+                subuhWindow !== null &&
+                liveNowSec >= subuhWindow.subuhTimestamp &&
+                liveNowSec <= subuhWindow.checkInCloseTimestamp;
+              const remainingSec = inWindow && subuhWindow
+                ? Math.max(0, subuhWindow.checkInCloseTimestamp - liveNowSec)
+                : null;
+              const remainingMmSs =
+                remainingSec !== null
+                  ? `${String(Math.floor(remainingSec / 60)).padStart(2, '0')}:${String(
+                      remainingSec % 60
+                    ).padStart(2, '0')}`
+                  : null;
+              const urgent = remainingSec !== null && remainingSec <= 120;
+
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="opacity-75">
+                      {lang === 'ms' ? 'Masa Sekarang' : 'Current Time'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold tabular-nums">{liveTimeStr}</span>
+                      {remainingMmSs && (
+                        <span
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold tabular-nums text-[10px] ${
+                            urgent
+                              ? 'bg-amber-500/20 text-amber-400'
+                              : 'bg-emerald-500/15 text-emerald-400'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full animate-pulse ${
+                              urgent ? 'bg-amber-400' : 'bg-emerald-400'
+                            }`}
+                          />
+                          {lang === 'ms' ? `Baki ${remainingMmSs}` : `${remainingMmSs} left`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 opacity-80">
+                    <span>{lang === 'ms' ? 'Tempoh Rekod Subuh' : 'Subuh Record Window'}</span>
+                    <span className="font-semibold tabular-nums">
+                      {subuhWindow
+                        ? lang === 'ms'
+                          ? `${subuhWindow.subuhTime} - ${subuhWindow.checkInCloseTime} (15 minit)`
+                          : `${subuhWindow.subuhTime} - ${subuhWindow.checkInCloseTime} (15 mins)`
+                        : '--:--'}
+                    </span>
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           {submitError && (
@@ -317,21 +388,21 @@ export default function SubuhCheckInModal({
               const isVerified = serverRecord.status === 'verified';
               return (
                 <div
-                  className={`rounded-xl border px-3 py-2.5 flex items-center gap-2.5 text-xs ${
+                  className={`rounded-xl border px-3 py-2.5 flex items-start gap-2.5 text-xs ${
                     isVerified
                       ? 'border-emerald-500/30 bg-emerald-500/10'
                       : 'border-red-500/30 bg-red-500/10'
                   }`}
                 >
                   {isVerified ? (
-                    <CheckCircle2 className={`w-4 h-4 shrink-0 ${accent}`} />
+                    <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${accent}`} />
                   ) : (
-                    <span className="w-4 h-4 rounded-full bg-red-500/20 text-red-500 inline-flex items-center justify-center shrink-0">
+                    <span className="w-4 h-4 rounded-full bg-red-500/20 text-red-500 inline-flex items-center justify-center shrink-0 mt-0.5">
                       <X className="w-3 h-3" />
                     </span>
                   )}
                   <p
-                    className={`font-semibold text-xs truncate ${
+                    className={`font-semibold text-xs leading-relaxed ${
                       isVerified
                         ? isLight
                           ? 'text-emerald-800'
@@ -380,18 +451,30 @@ export default function SubuhCheckInModal({
             ) : (
               <>
                 <button
+                  type="button"
                   onClick={() => void startCameraAndGps()}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 px-3.5 text-xs font-semibold transition-colors hover:bg-white/[0.06]"
+                  disabled={submitting}
+                  title={lang === 'ms' ? 'Ambil semula' : 'Retake'}
+                  aria-label={lang === 'ms' ? 'Ambil semula' : 'Retake'}
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors disabled:opacity-40 ${
+                    isLight
+                      ? 'border-slate-200 hover:bg-slate-100 text-slate-700'
+                      : 'border-white/15 hover:bg-white/[0.06] text-zinc-200'
+                  }`}
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>{lang === 'ms' ? 'Semula' : 'Retake'}</span>
+                  <RefreshCw className="w-4 h-4" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => void handleSubmit()}
                   disabled={submitting || Boolean(serverRecord) || previewSubmitted}
-                  className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition-all hover:bg-emerald-400 disabled:opacity-60"
+                  className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition-all hover:bg-emerald-400 disabled:opacity-70"
                 >
-                  <ShieldCheck className="w-4 h-4" />
+                  {submitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="w-4 h-4" />
+                  )}
                   <span>
                     {submitting
                       ? lang === 'ms'

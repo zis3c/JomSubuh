@@ -59,11 +59,16 @@ export default function DashboardHeader({
           </span>
         </button>
 
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <ProfileMenu
             user={user}
             lang={lang}
+            setLang={setLang}
             isLight={isLight}
+            setIsLight={setIsLight}
+            reminderEnabled={reminderEnabled}
+            onToggleReminder={onToggleReminder}
+            onLogout={onLogout}
             onUserUpdated={onUserUpdated}
             onOpenPassport={onOpenPassport}
           />
@@ -79,7 +84,7 @@ export default function DashboardHeader({
           </button>
           <button
             onClick={() => setLang(lang === 'ms' ? 'en' : 'ms')}
-            className={`h-7 px-2 sm:h-8 sm:px-2.5 rounded-lg text-[11px] font-semibold border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
+            className={`hidden sm:inline-flex h-8 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors items-center justify-center ${iconBtnClass}`}
           >
             {lang === 'ms' ? 'EN' : 'BM'}
           </button>
@@ -87,7 +92,7 @@ export default function DashboardHeader({
             onClick={() => setIsLight(!isLight)}
             title={isLight ? 'Dark mode' : 'Light mode'}
             aria-label="Toggle theme"
-            className={`h-7 w-7 sm:h-8 sm:w-8 rounded-lg border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
+            className={`hidden sm:inline-flex h-8 w-8 rounded-lg border transition-colors items-center justify-center ${iconBtnClass}`}
           >
             {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
           </button>
@@ -104,7 +109,7 @@ export default function DashboardHeader({
             }
             aria-label="Toggle Subuh reminder"
             aria-pressed={reminderEnabled}
-            className={`h-7 w-7 sm:h-8 sm:w-8 rounded-lg border transition-colors inline-flex items-center justify-center ${
+            className={`hidden sm:inline-flex h-8 w-8 rounded-lg border transition-colors items-center justify-center ${
               reminderEnabled
                 ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
                 : iconBtnClass
@@ -138,7 +143,7 @@ export default function DashboardHeader({
             onClick={onLogout}
             title={lang === 'ms' ? 'Log keluar' : 'Log out'}
             aria-label="Log out"
-            className={`h-7 w-7 sm:h-8 sm:w-8 rounded-lg border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
+            className={`hidden sm:inline-flex h-8 w-8 rounded-lg border transition-colors items-center justify-center ${iconBtnClass}`}
           >
             <LogOut className="w-3.5 h-3.5" />
           </button>
