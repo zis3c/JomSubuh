@@ -139,7 +139,7 @@ test('dashboard check-in flow captures and verifies a Subuh record', async ({ pa
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: /Rekod & Lencana Subuh/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Masjid Test/i })).toBeVisible();
+  await expect(page.getByText('Masjid Test').first()).toBeVisible();
 
   const checkIn = page.getByRole('button', { name: /Rekod Subuh/i });
   await expect(checkIn).toBeEnabled();

@@ -38,6 +38,9 @@ export interface LandingContent {
   sec2Tag: string;
   sec2Title: string;
   sec2Desc: string;
+  tutorialTag: string;
+  tutorialTitle: string;
+  tutorialDesc: string;
   features: LandingFeature[];
   rulesTag: string;
   rulesTitle: string;
@@ -72,6 +75,10 @@ export const LANDING_CONTENT: Record<LandingLang, LandingContent> = {
     sec2Tag: 'CIRI TERAS',
     sec2Title: 'Direka khas untuk ketenangan waktu Subuh',
     sec2Desc: 'Setiap fungsi wujud untuk membantu anda kekal konsisten ke masjid setiap pagi.',
+    tutorialTag: 'TUTORIAL',
+    tutorialTitle: 'Lihat JomSubuh beraksi',
+    tutorialDesc:
+      'Video 36 saat: kenapa ia dibina, dan cara merekod Subuh di masjid dalam empat langkah. Video dalam Bahasa Melayu.',
     features: [
       {
         icon: 'clock',
@@ -211,6 +218,10 @@ export const LANDING_CONTENT: Record<LandingLang, LandingContent> = {
     sec2Tag: 'CORE FEATURES',
     sec2Title: 'Purpose-built for quiet dawn consistency',
     sec2Desc: 'Every feature serves one goal: helping you show up at the mosque each Subuh without clutter.',
+    tutorialTag: 'TUTORIAL',
+    tutorialTitle: 'See JomSubuh in action',
+    tutorialDesc:
+      'A 36-second walkthrough: why it exists, and how to record Subuh at the mosque in four steps. The video is in Malay.',
     features: [
       {
         icon: 'clock',

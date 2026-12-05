@@ -4,6 +4,7 @@ import type { AuthUser } from '@/services/apiClient';
 import LandingHeader from './LandingHeader';
 import HeroSection from './HeroSection';
 import FeaturesSection from './FeaturesSection';
+import TutorialSection from './TutorialSection';
 import RulesSection from './RulesSection';
 import WhyStrictSection from './WhyStrictSection';
 import HadithSection from './HadithSection';
@@ -74,6 +75,7 @@ export default function LandingPage({
 
       <HeroSection lang={lang} isLight={isLight} />
       <FeaturesSection lang={lang} isLight={isLight} />
+      <TutorialSection lang={lang} isLight={isLight} />
       <RulesSection lang={lang} isLight={isLight} />
       <WhyStrictSection lang={lang} isLight={isLight} />
       <HadithSection lang={lang} isLight={isLight} />

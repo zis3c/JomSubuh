@@ -33,3 +33,6 @@ backups/
 # Keep safe templates tracked
 !.env.example
 !backend/.env.example
+
+# Remotion source and render cache (published tutorial lives in public/videos)
+video/

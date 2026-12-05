@@ -21,6 +21,19 @@ test('landing page renders all sections and FAQ toggles', async ({ page }) => {
   await expect(faqButton).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('tutorial section embeds the walkthrough video', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: /Lihat JomSubuh beraksi/i })).toBeVisible();
+  const video = page.locator('#tutorial video');
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute('poster', '/videos/jomsubuh-tutorial-poster.jpg');
+  await expect(video.locator('source')).toHaveAttribute(
+    'src',
+    '/videos/jomsubuh-tutorial.mp4'
+  );
+});
+
 test('theme toggle switches the landing page palette', async ({ page }) => {
   await page.goto('/');
   const shell = page.locator('#root > div').first();
