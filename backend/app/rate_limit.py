@@ -16,7 +16,12 @@ class SlidingWindowRateLimiter:
     def check(self, db: Session, key: str, max_requests: int, window_seconds: int) -> None:
         now = time.time()
         cutoff = now - window_seconds
-        db.execute(delete(RateLimitHit).where(RateLimitHit.created_at < cutoff))
+        db.execute(
+            delete(RateLimitHit).where(
+                RateLimitHit.bucket_key == key,
+                RateLimitHit.created_at < cutoff,
+            )
+        )
         timestamps = (
             db.execute(
                 select(RateLimitHit.created_at)
@@ -57,14 +62,18 @@ def _valid_ip(value: str) -> bool:
 def extract_client_ip(request: Request) -> str:
     peer = request.client.host if request.client else "unknown"
     if settings.trust_proxy_headers:
+        # When proxied through Cloudflare, CF-Ray + CF-Connecting-IP are set by Cloudflare edge.
+        cf_ray = request.headers.get("cf-ray", "").strip()
         cf_ip = request.headers.get("cf-connecting-ip", "").strip()
-        if cf_ip and _valid_ip(cf_ip):
+        if cf_ray and cf_ip and _valid_ip(cf_ip):
             return cf_ip
+        # Behind Caddy, the rightmost X-Forwarded-For entry is appended by the trusted proxy;
+        # never trust leftmost XFF entries which can be spoofed by clients.
         xff = request.headers.get("x-forwarded-for", "").strip()
         if xff:
-            first = xff.split(",")[0].strip()
-            if first and _valid_ip(first):
-                return first
+            rightmost = xff.split(",")[-1].strip()
+            if rightmost and _valid_ip(rightmost):
+                return rightmost
     return peer
 
 
