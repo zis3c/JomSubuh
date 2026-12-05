@@ -10,9 +10,9 @@ from datetime import datetime, timedelta, timezone
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, desc, inspect, select, text
+from sqlalchemy import delete, desc, inspect, select, text, update
 from sqlalchemy.orm import Session, selectinload
 from starlette.concurrency import run_in_threadpool
 
@@ -24,7 +24,7 @@ from .auth import (
     set_session_cookie,
     verify_google_credential,
 )
-from .config import settings
+from .config import settings, validate_production_settings
 from .database import Base, engine, get_db
 from .jakim import fetch_jakim_subuh_window
 from .mosque_registry import verify_mosque_coordinates
@@ -40,7 +40,7 @@ from .models import (
 )
 from .rate_limit import extract_client_ip, limit_requests
 from .storage import make_evidence_key, storage
-from .streak import compute_subuh_summary
+from .streak import compute_subuh_summary, to_malaysia_date
 from .verification import (
     VERIFICATION_VERSION,
     CheckOutcome,
@@ -53,7 +53,7 @@ from .verification import (
     validate_image_bytes,
 )
 
-Base.metadata.create_all(bind=engine)
+validate_production_settings(settings)
 
 
 def _ensure_schema_columns() -> None:
@@ -78,7 +78,9 @@ def _ensure_schema_columns() -> None:
                 conn.execute(text("ALTER TABLE mosques ADD COLUMN registry_checked_at DATETIME"))
 
 
-_ensure_schema_columns()
+if settings.environment != "production":
+    Base.metadata.create_all(bind=engine)
+    _ensure_schema_columns()
 
 logger = logging.getLogger("jomsubuh.api")
 logger.setLevel(logging.INFO)
@@ -107,21 +109,39 @@ async def security_headers_and_request_log(request: Request, call_next):
     request_id = request.headers.get("x-request-id", "").strip()[:64] or uuid.uuid4().hex
     request.state.request_id = request_id
     started = time.perf_counter()
-    try:
-        response = await call_next(request)
-    except Exception:
-        logger.exception(
-            json.dumps(
-                {
-                    "event": "request_failed",
-                    "request_id": request_id,
-                    "method": request.method,
-                    "path": request.url.path,
-                },
-                separators=(",", ":"),
+
+    response: Response | None = None
+    content_length = request.headers.get("content-length")
+    if content_length and request.url.path.startswith("/v1/"):
+        try:
+            body_size = int(content_length)
+        except ValueError:
+            body_size = 0
+        is_upload = request.url.path in {
+            "/v1/attendance/finalise",
+            "/v1/attendance/check-in",
+        }
+        limit = settings.max_upload_bytes + 64 * 1024 if is_upload else settings.max_json_body_bytes
+        if body_size > limit:
+            response = JSONResponse(status_code=413, content={"detail": "Payload too large."})
+            response.headers["Cache-Control"] = "no-store"
+
+    if response is None:
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.exception(
+                json.dumps(
+                    {
+                        "event": "request_failed",
+                        "request_id": request_id,
+                        "method": request.method,
+                        "path": request.url.path,
+                    },
+                    separators=(",", ":"),
+                )
             )
-        )
-        raise
+            raise
 
     duration_ms = round((time.perf_counter() - started) * 1000, 1)
 
@@ -520,7 +540,11 @@ def revoke_other_sessions(
 # ---------- Mosques ----------
 
 
-@app.post("/v1/mosques", response_model=MosqueOut)
+@app.post(
+    "/v1/mosques",
+    response_model=MosqueOut,
+    dependencies=[Depends(limit_requests("mosques_create", max_requests=20, window_seconds=60))],
+)
 def create_or_get_mosque(
     body: MosqueCreateRequest,
     current_user: User = Depends(get_current_user),
@@ -651,6 +675,25 @@ def _format_attendance(record: AttendanceRecord) -> AttendanceRecordOut:
     )
 
 
+def _has_verified_record_for_day(
+    db: Session,
+    user_id: str,
+    received_at: datetime,
+    exclude_id: str | None = None,
+) -> bool:
+    day = to_malaysia_date(received_at)
+    rows = db.execute(
+        select(AttendanceRecord.id, AttendanceRecord.server_received_at).where(
+            AttendanceRecord.user_id == user_id,
+            AttendanceRecord.status == "verified",
+        )
+    ).all()
+    return any(
+        record_id != exclude_id and to_malaysia_date(record_time) == day
+        for record_id, record_time in rows
+    )
+
+
 async def _mosque_registry_check(mosque: Mosque, now: datetime) -> CheckOutcome:
     if not settings.require_mosque_registry_verification:
         return CheckOutcome("mosque_registry", "pass", None, {"enforced": False})
@@ -738,19 +781,42 @@ async def check_in_attendance(
             detail="Invalid capture challenge nonce.",
         )
 
-    # Mark nonce consumed immediately to prevent replay
-    cap.used_at = now
-    cap.status = "consumed"
+    # Consume the nonce atomically so two concurrent requests cannot both use it.
+    consumed = db.execute(
+        update(CaptureSession)
+        .where(
+            CaptureSession.id == cap.id,
+            CaptureSession.user_id == current_user.id,
+            CaptureSession.used_at.is_(None),
+            CaptureSession.status == "issued",
+        )
+        .values(used_at=now, status="consumed")
+    )
+    if consumed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Capture session nonce already used (replay blocked).",
+        )
+    db.commit()
 
     mosque = db.get(Mosque, cap.mosque_id)
     if mosque is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mosque not found.")
 
-    # 2. Read & validate image bytes on server
-    raw_bytes = await image.read()
-    image_check, server_sha = validate_image_bytes(raw_bytes, settings.max_upload_bytes)
+    # 2. Read & validate image bytes on server (bounded to avoid memory exhaustion)
+    raw_bytes = await image.read(settings.max_upload_bytes + 1)
+    if len(raw_bytes) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid image upload: FILE_TOO_LARGE",
+        )
+    image_check, server_sha = validate_image_bytes(
+        raw_bytes,
+        settings.max_upload_bytes,
+        settings.max_image_pixels,
+    )
     if image_check.result == "fail":
-        db.commit()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Invalid image upload: {image_check.reason_code}",
@@ -847,11 +913,22 @@ async def check_in_attendance(
     ]
     final_status, reason_summary = decide_attendance_status(checks)
 
+    if final_status == "verified" and _has_verified_record_for_day(db, current_user.id, now):
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A verified Subuh record already exists for today.",
+        )
+
+    evidence_format = str(image_check.details.get("format", "JPEG")).upper()
+    evidence_ext = {"PNG": "png", "WEBP": "webp"}.get(evidence_format, "jpg")
+    evidence_mime = {"png": "image/png", "webp": "image/webp"}.get(evidence_ext, "image/jpeg")
+
     # 5. Zero-retention privacy: verify in RAM and discard raw photo unless store_raw_evidence is enabled
     attendance_id = new_uuid()
     if settings.store_raw_evidence:
-        object_key = make_evidence_key(current_user.id, attendance_id, ext="jpg")
-        storage.save_bytes(object_key, raw_bytes, content_type=image.content_type or "image/jpeg")
+        object_key = make_evidence_key(current_user.id, attendance_id, ext=evidence_ext)
+        storage.save_bytes(object_key, raw_bytes, content_type=evidence_mime)
     else:
         object_key = f"ephemeral://{server_sha[:16]}"
 
@@ -966,7 +1043,14 @@ def get_attendance_image(
     except FileNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidence image missing.") from exc
 
-    return Response(content=data, media_type="image/jpeg")
+    media_type = (
+        "image/png"
+        if record.object_key.endswith(".png")
+        else "image/webp"
+        if record.object_key.endswith(".webp")
+        else "image/jpeg"
+    )
+    return Response(content=data, media_type=media_type)
 
 
 # ---------- Privacy Controls: Data Export & Account Deletion (FR-01) ----------
@@ -1047,6 +1131,21 @@ def owner_review_attendance(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attendance record not found.")
 
     approved = body.action == "approve"
+    if (
+        approved
+        and record.status != "verified"
+        and _has_verified_record_for_day(
+            db,
+            record.user_id,
+            record.server_received_at,
+            exclude_id=record.id,
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Another verified Subuh record already exists for that date.",
+        )
+
     record.status = "verified" if approved else "rejected"
     record.reason_summary = (
         "Owner approved after manual review"

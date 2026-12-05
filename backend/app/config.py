@@ -67,6 +67,8 @@ class Settings(BaseSettings):
     # Verification policy defaults
     default_geofence_radius_m: int = 150
     max_upload_bytes: int = 8 * 1024 * 1024  # 8 MB
+    max_json_body_bytes: int = 512 * 1024
+    max_image_pixels: int = 25_000_000
     challenge_ttl_seconds: int = 300  # 5 minutes
     enforce_subuh_window: bool = True
     store_raw_evidence: bool = False  # Zero-retention by default: verify hashes in RAM without storing user photos
@@ -111,6 +113,36 @@ class Settings(BaseSettings):
             and self.r2_secret_access_key
             and self.r2_bucket_name
         )
+
+
+def validate_production_settings(config: Settings) -> None:
+    if config.environment != "production":
+        return
+
+    problems: list[str] = []
+    if (
+        config.jwt_secret_key == "dev-only-change-me-in-production-32bytes"
+        or len(config.jwt_secret_key) < 32
+    ):
+        problems.append("JWT_SECRET_KEY must be unique and at least 32 characters")
+    if config.jwt_algorithm not in {"HS256", "HS512"}:
+        problems.append("JWT_ALGORITHM must be HS256 or HS512")
+    if not config.cookie_secure:
+        problems.append("SESSION_COOKIE_SECURE must be true in production")
+    if config.session_cookie_samesite.lower() not in {"lax", "strict", "none"}:
+        problems.append("SESSION_COOKIE_SAMESITE must be lax, strict, or none")
+    if not config.google_client_id:
+        problems.append("GOOGLE_CLIENT_ID must be set in production")
+    origins = config.cors_origin_list
+    if not origins or any(
+        origin.startswith(("http://localhost", "http://127.0.0.1")) for origin in origins
+    ):
+        problems.append("CORS_ORIGINS must list production HTTPS origins")
+    if not config.enforce_subuh_window:
+        problems.append("ENFORCE_SUBUH_WINDOW must be true in production")
+
+    if problems:
+        raise RuntimeError("Invalid production configuration: " + "; ".join(problems))
 
 
 settings = Settings()

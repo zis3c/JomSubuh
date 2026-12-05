@@ -54,7 +54,11 @@ def hamming_distance_hex(h1: str, h2: str) -> int:
     return (int(h1, 16) ^ int(h2, 16)).bit_count()
 
 
-def validate_image_bytes(data: bytes, max_bytes: int) -> tuple[CheckOutcome, str]:
+def validate_image_bytes(
+    data: bytes,
+    max_bytes: int,
+    max_pixels: int = 25_000_000,
+) -> tuple[CheckOutcome, str]:
     if not data:
         return (
             CheckOutcome("image_decode", "fail", "EMPTY_FILE", {"bytes": 0}),
@@ -74,6 +78,22 @@ def validate_image_bytes(data: bytes, max_bytes: int) -> tuple[CheckOutcome, str
         with Image.open(io.BytesIO(data)) as img:
             fmt = (img.format or "").upper()
             width, height = img.size
+            pixels = width * height
+            if width <= 0 or height <= 0 or pixels > max_pixels:
+                return (
+                    CheckOutcome(
+                        "image_decode",
+                        "fail",
+                        "IMAGE_TOO_LARGE",
+                        {
+                            "width": width,
+                            "height": height,
+                            "pixels": pixels,
+                            "max_pixels": max_pixels,
+                        },
+                    ),
+                    "",
+                )
             img.verify()
     except (UnidentifiedImageError, OSError):
         return (
@@ -122,9 +142,8 @@ def evaluate_geofence(
 
     raw_dist = round(haversine_meters(user_lat, user_lon, mosque_lat, mosque_lon), 1)
     acc = max(0.0, float(accuracy_m or 0.0))
-    effective_dist = max(0.0, round(raw_dist - min(acc, 100.0), 1))
 
-    if effective_dist <= geofence_radius_m:
+    if raw_dist <= geofence_radius_m:
         return CheckOutcome(
             "geofence",
             "pass",
@@ -132,19 +151,17 @@ def evaluate_geofence(
             {
                 "distance_m": raw_dist,
                 "accuracy_m": acc,
-                "effective_distance_m": effective_dist,
                 "radius_m": geofence_radius_m,
             },
         )
 
     return CheckOutcome(
         "geofence",
-        "warn" if effective_dist <= geofence_radius_m * 2 else "fail",
+        "warn" if raw_dist <= geofence_radius_m * 2 else "fail",
         "OUTSIDE_GEOFENCE",
         {
             "distance_m": raw_dist,
             "accuracy_m": acc,
-            "effective_distance_m": effective_dist,
             "radius_m": geofence_radius_m,
         },
     )

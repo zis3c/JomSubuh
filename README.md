@@ -45,7 +45,10 @@ npm run build
    - `CORS_ORIGINS` dan `TRUSTED_HOSTS` mesti tepat (contoh: `https://jomsubuh.zis3c.dev,https://jomsubuh-api.zis3c.dev`).
    - `TRUST_PROXY_HEADERS=true` jika backend di belakang Cloudflare/nginx yang menetapkan `CF-Connecting-IP` atau `X-Forwarded-For`.
    - `ENFORCE_SUBUH_WINDOW=true` untuk pengesahan Subuh menggunakan waktu JAKIM di pelayan.
+   - App akan enggan start di production jika JWT secret masih default/kurang 32 aksara, cookie tidak secure, CORS masih localhost, Google Client ID kosong, atau `ENFORCE_SUBUH_WINDOW=false`.
    - `STORE_RAW_EVIDENCE=false` untuk mod privasi sifar simpanan, atau konfigurasi R2 bucket peribadi jika bukti foto perlu disimpan.
+   - Had input: `MAX_JSON_BODY_BYTES`, `MAX_UPLOAD_BYTES`, dan `MAX_IMAGE_PIXELS`. Upload dibaca secara bounded dan imej melebihi had pixel ditolak.
+   - Satu rekod `verified` sahaja dibenarkan untuk setiap pengguna bagi setiap tarikh Malaysia (UTC+8). Geofence kekal 150m; laporan accuracy tidak memberi jarak tambahan.
 
 2. **Database dan migrasi**
    - Gunakan PostgreSQL: `DATABASE_URL=postgresql+psycopg://user:password@host:5432/jomsubuh`.
