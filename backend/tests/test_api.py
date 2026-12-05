@@ -19,6 +19,8 @@ os.environ["R2_BUCKET_NAME"] = ""
 os.environ["ENFORCE_SUBUH_WINDOW"] = "false"
 os.environ["REQUIRE_MOSQUE_REGISTRY_VERIFICATION"] = "false"
 os.environ["RATE_LIMIT_ENABLED"] = "false"
+os.environ["MAX_JSON_BODY_BYTES"] = "4096"
+os.environ["MAX_UPLOAD_BYTES"] = "65536"
 os.environ["SESSION_COOKIE_SECURE"] = "false"
 os.environ["TRUST_PROXY_HEADERS"] = "false"
 
@@ -503,6 +505,93 @@ def test_mosque_registry_offline_fails_closed(monkeypatch):
     assert res.status_code == 200
     assert res.json()["status"] == "pending_review"
     assert "MOSQUE_NOT_VERIFIED" in res.json()["reason_summary"]
+
+
+def test_rejects_oversized_json_body():
+    response = client.post(
+        "/v1/auth/google",
+        json={"credential": "x" * 5_000},
+    )
+    assert response.status_code == 413
+
+
+def test_rejects_oversized_upload_after_bounded_read():
+    headers = login_dev_google("oversizeupload@example.com")
+    mosque_id = client.post(
+        "/v1/mosques",
+        headers=headers,
+        json={
+            "name": "Masjid Oversize Upload",
+            "mosque_type": "masjid",
+            "latitude": 3.1419,
+            "longitude": 101.6917,
+        },
+    ).json()["id"]
+    cap = client.post(
+        "/v1/capture-sessions",
+        headers=headers,
+        json={"mosque_id": mosque_id},
+    ).json()
+
+    response = client.post(
+        "/v1/attendance/finalise",
+        headers=headers,
+        data={"session_id": cap["session_id"], "nonce": cap["nonce"]},
+        files={"image": ("big.jpg", b"x" * 70_000, "image/jpeg")},
+    )
+    assert response.status_code == 400
+    assert "FILE_TOO_LARGE" in response.json()["detail"]
+
+
+def test_one_verified_record_per_day():
+    headers = login_dev_google("dailyrecord@example.com")
+    mosque_id = client.post(
+        "/v1/mosques",
+        headers=headers,
+        json={
+            "name": "Masjid Daily Rule",
+            "mosque_type": "masjid",
+            "latitude": 3.1419,
+            "longitude": 101.6917,
+        },
+    ).json()["id"]
+
+    def pattern(horizontal: bool) -> bytes:
+        image = Image.new("RGB", (120, 90))
+        for x in range(120):
+            for y in range(90):
+                on = ((y if horizontal else x) // 10) % 2 == 0
+                image.putpixel((x, y), (30, 200, 30) if on else (30, 30, 200))
+        buffer = io.BytesIO()
+        image.save(buffer, format="JPEG", quality=90)
+        return buffer.getvalue()
+
+    def attempt(image_bytes: bytes):
+        cap = client.post(
+            "/v1/capture-sessions",
+            headers=headers,
+            json={"mosque_id": mosque_id},
+        ).json()
+        return client.post(
+            "/v1/attendance/finalise",
+            headers=headers,
+            data={
+                "session_id": cap["session_id"],
+                "nonce": cap["nonce"],
+                "latitude": "3.1419",
+                "longitude": "101.6917",
+                "location_accuracy_m": "5",
+            },
+            files={"image": ("subuh.jpg", image_bytes, "image/jpeg")},
+        )
+
+    first = attempt(pattern(False))
+    assert first.status_code == 200
+    assert first.json()["status"] == "verified"
+
+    second = attempt(pattern(True))
+    assert second.status_code == 409
+    assert "already exists" in second.json()["detail"].lower()
 
 
 def test_owner_can_review_pending_attendance(monkeypatch):
