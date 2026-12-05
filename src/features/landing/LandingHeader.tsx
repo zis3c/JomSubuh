@@ -16,6 +16,7 @@ interface LandingHeaderProps {
 
 const NAV_ITEMS = [
   { id: 'features', ms: 'Ciri', en: 'Features' },
+  { id: 'tutorial', ms: 'Tutorial', en: 'Tutorial' },
   { id: 'rules', ms: 'Syarat', en: 'Rules' },
   { id: 'why-strict', ms: 'Prinsip', en: 'Principle' },
   { id: 'hadith', ms: 'Hadis', en: 'Hadith' },
