@@ -9,6 +9,7 @@ const ErrorPage = lazy(() => import('@/components/ErrorPage'));
 
 const VIEW_KEY = 'jomsubuh_active_view';
 const CACHED_USER_KEY = 'jomsubuh_cached_user';
+const THEME_KEY = 'jomsubuh_theme';
 
 function readCachedUser(): AuthUser | null {
   try {
@@ -30,17 +31,29 @@ function writeCachedUser(u: AuthUser | null): void {
 
 export default function App() {
   const [lang, setLang] = useState<'ms' | 'en'>('ms');
-  const [isLight, setIsLight] = useState(false);
+  const [isLight, setIsLight] = useState(() => {
+    try {
+      return localStorage.getItem(THEME_KEY) === 'light';
+    } catch {
+      return false;
+    }
+  });
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
 
   useEffect(() => {
     const bg = isLight ? '#F8FAFC' : '#090C0B';
+    document.documentElement.classList.toggle('dark', !isLight);
     document.documentElement.style.backgroundColor = bg;
     document.body.style.backgroundColor = bg;
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (meta) meta.content = bg;
+    try {
+      localStorage.setItem(THEME_KEY, isLight ? 'light' : 'dark');
+    } catch {
+      // Ignore storage errors
+    }
   }, [isLight]);
   const [isNotFound, setIsNotFound] = useState(() => {
     const p = window.location.pathname;

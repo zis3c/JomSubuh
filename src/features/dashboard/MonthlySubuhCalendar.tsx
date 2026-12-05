@@ -220,10 +220,10 @@ export default function MonthlySubuhCalendar({
               onClick={() => setSelectedYmd(cell.ymd)}
               title={status ? `${cell.ymd}: ${status}` : cell.ymd}
               aria-pressed={isSelected}
-              className={`min-h-[28px] sm:min-h-[38px] h-full rounded-lg flex items-center justify-center text-xs tabular-nums transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+              className={`min-h-[28px] sm:min-h-[38px] h-full rounded-lg flex items-center justify-center text-xs tabular-nums cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                 isVerified
                   ? isSelected
-                    ? 'bg-emerald-500 text-zinc-950 font-bold ring-2 ring-emerald-700 dark:ring-white'
+                    ? `bg-emerald-500 text-zinc-950 font-bold ring-2 ${isLight ? 'ring-emerald-700' : 'ring-white'}`
                     : 'bg-emerald-500 text-zinc-950 font-bold'
                   : isSelected
                   ? isLight
