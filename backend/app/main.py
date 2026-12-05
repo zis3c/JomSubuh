@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, desc, select, text
+from sqlalchemy import delete, desc, inspect, select, text
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -52,8 +52,24 @@ from .verification import (
     validate_image_bytes,
 )
 
-if settings.environment != "production":
-    Base.metadata.create_all(bind=engine)
+Base.metadata.create_all(bind=engine)
+
+
+def _ensure_mosque_registry_columns() -> None:
+    insp = inspect(engine)
+    if "mosques" not in insp.get_table_names():
+        return
+    cols = {c["name"] for c in insp.get_columns("mosques")}
+    with engine.begin() as conn:
+        if "registry_status" not in cols:
+            conn.execute(
+                text("ALTER TABLE mosques ADD COLUMN registry_status VARCHAR(32) NOT NULL DEFAULT 'unknown'")
+            )
+        if "registry_checked_at" not in cols:
+            conn.execute(text("ALTER TABLE mosques ADD COLUMN registry_checked_at DATETIME"))
+
+
+_ensure_mosque_registry_columns()
 
 logger = logging.getLogger("jomsubuh.api")
 logger.setLevel(logging.INFO)
