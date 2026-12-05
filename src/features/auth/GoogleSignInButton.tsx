@@ -213,7 +213,7 @@ export default function GoogleSignInButton({
         <div
           key={`${isLight ? 'light' : 'dark'}-${mode}`}
           ref={btnRef}
-          className="h-8 min-w-[108px] flex items-center justify-end overflow-hidden"
+          className="min-h-[36px] min-w-[108px] flex items-center justify-end"
         />
         {errorPopover}
       </>
