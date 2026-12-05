@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Keselamatan | JomSubuh</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #090c0b; color: #e4e4e7; font-family: Inter, system-ui, sans-serif; line-height: 1.7; }
+      main { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+      h1 { font-size: 1.8rem; margin-bottom: 0.25rem; }
+      h2 { font-size: 1.05rem; margin-top: 2rem; color: #34d399; }
+      p, li { font-size: 0.92rem; color: #c4c4cc; }
+      a { color: #34d399; }
+      .muted { color: #8b8b93; font-size: 0.8rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Keselamatan JomSubuh</h1>
+      <p class="muted">Seni bina keselamatan dan privasi aplikasi JomSubuh. Kemas kini terakhir: 5 Disember 2026.</p>
+
+      <h2>Privasi Tanpa Simpanan Foto</h2>
+      <p>Pada mod lalai (zero-retention), foto bukti yang diambil melalui kamera diproses terus dalam memori pelayan untuk semakan integriti dan tidak disimpan ke cakera selepas pengesahan selesai.</p>
+
+      <h2>Kawalan Pengesahan Kehadiran</h2>
+      <ul>
+        <li>Pengesahan token sesi sekali guna (anti-replay) bagi setiap tangkapan kamera.</li>
+        <li>Semakan duplikasi tepat (SHA-256) dan persamaan imej di pelayan.</li>
+        <li>Semakan jarak geofence 150m serta tingkap waktu Subuh JAKIM 15 minit.</li>
+        <li>Log masuk melalui Google Sign-In dengan penjejakan sesi peranti aktif.</li>
+      </ul>
+
+      <h2>Keselamatan Sambungan &amp; Dasar</h2>
+      <ul>
+        <li>Semua trafik dilindungi HTTPS/TLS dengan HSTS dan Content Security Policy (CSP).</li>
+        <li>Pengehadan kadar permintaan (rate limiting) pada laluan log masuk dan rekod kehadiran.</li>
+      </ul>
+
+      <h2>Lapor Isu Keselamatan</h2>
+      <p>Jika anda menemui sebarang kerentanan keselamatan, sila hubungi penyelenggara di <a href="mailto:security@jomsubuh.invalid">security@jomsubuh.invalid</a>.</p>
+      <p><a href="/">Kembali ke JomSubuh</a></p>
+    </main>
+  </body>
+</html>

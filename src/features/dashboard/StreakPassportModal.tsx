@@ -77,7 +77,7 @@ export default function StreakPassportModal({
             }`}
           >
             <p className="text-lg font-extrabold text-emerald-500 tabular-nums">{currentStreak}</p>
-            <p className="text-[11px] opacity-70">
+            <p className="text-[11px] leading-tight mt-0.5 opacity-70">
               {lang === 'ms' ? 'Streak Semasa' : 'Current Streak'}
             </p>
           </div>
@@ -87,7 +87,7 @@ export default function StreakPassportModal({
             }`}
           >
             <p className="text-lg font-extrabold tabular-nums">{summary?.longest_streak ?? 0}</p>
-            <p className="text-[11px] opacity-70">
+            <p className="text-[11px] leading-tight mt-0.5 opacity-70">
               {lang === 'ms' ? 'Rekod Tertinggi' : 'Best Record'}
             </p>
           </div>
@@ -97,7 +97,7 @@ export default function StreakPassportModal({
             }`}
           >
             <p className="text-lg font-extrabold tabular-nums">{summary?.total_verified ?? 0}</p>
-            <p className="text-[11px] opacity-70">
+            <p className="text-[11px] leading-tight mt-0.5 opacity-70">
               {lang === 'ms' ? 'Jumlah Hadir' : 'Total Attended'}
             </p>
           </div>

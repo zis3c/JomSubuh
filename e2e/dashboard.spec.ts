@@ -73,7 +73,7 @@ async function mockBackend(page: Page) {
         expires_at: new Date(Date.now() + 300000).toISOString(),
       });
     }
-    if (url.pathname === '/v1/attendance/finalise' && method === 'POST') {
+    if (url.pathname === '/v1/attendance/check-in' && method === 'POST') {
       return json(route, verifiedRecord);
     }
     return json(route, { detail: `Not mocked: ${method} ${url.pathname}` }, 404);

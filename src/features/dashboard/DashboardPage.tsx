@@ -18,6 +18,7 @@ import {
   exportAccountData,
   fetchAttendanceHistory,
   fetchAttendanceSummary,
+  fetchCurrentUser,
   logoutSession,
   type AttendanceRecordItem,
   type AuthUser,
@@ -178,6 +179,33 @@ export default function DashboardPage({
     void handleAutoDetectLocation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const verifySession = async () => {
+      const me = await fetchCurrentUser();
+      if (!active) return;
+      try {
+        if (!me && !localStorage.getItem('jomsubuh_access_token')) {
+          onLoggedOut();
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void verifySession();
+    };
+    window.addEventListener('focus', verifySession);
+    document.addEventListener('visibilitychange', onVisibility);
+    const id = window.setInterval(() => void verifySession(), 25000);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', verifySession);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.clearInterval(id);
+    };
+  }, [onLoggedOut]);
 
   useEffect(() => {
     try {

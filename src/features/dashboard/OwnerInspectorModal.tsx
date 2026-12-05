@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, Crown, RefreshCw, Search, ShieldCheck, Users, X } from 'lucide-react';
 import {
   fetchOwnerOverview,
-  reviewOwnerRecord,
   type OwnerOverview,
   type OwnerRecentRecord,
   type OwnerUserItem,
@@ -46,7 +45,6 @@ export default function OwnerInspectorModal({
   const [visibleLimit, setVisibleLimit] = useState(20);
   const [selectedUser, setSelectedUser] = useState<OwnerUserItem | null>(null);
   const [selectedActivity, setSelectedActivity] = useState<GroupedActivity | null>(null);
-  const [reviewing, setReviewing] = useState(false);
 
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [contentHeight, setContentHeight] = useState<number | undefined>(undefined);
@@ -68,20 +66,6 @@ export default function OwnerInspectorModal({
       );
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleReview = async (action: 'approve' | 'reject') => {
-    if (!selectedActivity) return;
-    setReviewing(true);
-    try {
-      await reviewOwnerRecord(selectedActivity.id, action);
-      setSelectedActivity(null);
-      await load();
-    } catch {
-      setError(lang === 'ms' ? 'Gagal menyemak rekod.' : 'Failed to review record.');
-    } finally {
-      setReviewing(false);
     }
   };
 
@@ -194,9 +178,9 @@ export default function OwnerInspectorModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full transition-[max-width] duration-300 ease-out ${
+        className={`w-full max-h-[88dvh] overflow-y-auto overscroll-contain transition-[max-width] duration-300 ease-out ${
           hasDetail ? 'max-w-2xl' : 'max-w-lg'
-        } rounded-2xl border p-5 shadow-2xl space-y-4 animate-fade-in ${
+        } rounded-2xl border p-3.5 sm:p-5 shadow-2xl space-y-4 animate-fade-in ${
           isLight
             ? 'bg-white border-slate-200 text-slate-900'
             : 'bg-[#111615] border-white/15 text-zinc-100'
@@ -617,27 +601,6 @@ export default function OwnerInspectorModal({
                                   </div>
                                 );
                               })}
-                            </div>
-                          )}
-
-                          {selectedActivity.status === 'pending_review' && (
-                            <div className="flex gap-2 pt-1">
-                              <button
-                                type="button"
-                                disabled={reviewing}
-                                onClick={() => void handleReview('approve')}
-                                className="flex-1 h-8 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-[11px] font-bold disabled:opacity-60"
-                              >
-                                {lang === 'ms' ? 'Sahkan' : 'Approve'}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={reviewing}
-                                onClick={() => void handleReview('reject')}
-                                className="flex-1 h-8 rounded-lg border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 text-[11px] font-bold disabled:opacity-60"
-                              >
-                                {lang === 'ms' ? 'Tolak' : 'Reject'}
-                              </button>
                             </div>
                           )}
                         </div>

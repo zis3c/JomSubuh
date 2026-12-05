@@ -1,4 +1,4 @@
-import { Camera, ExternalLink, Lock, MapPin } from 'lucide-react';
+import { Camera, Lock, MapPin } from 'lucide-react';
 import type { SubuhWindowInfo } from '@/services/jakimApi';
 import type { NearbyMosque } from '@/services/mosqueFinder';
 import { cardClass } from '@/styles/theme';
@@ -83,31 +83,23 @@ export default function SubuhOverviewCard({
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2">
         {nearestMosque ? (
-          <a
-            href={nearestMosque.googleMapsUrl}
-            target="_blank"
-            rel="noreferrer"
-            title={lang === 'ms' ? 'Buka arah di Google Maps' : 'Open directions in Google Maps'}
-            className={`h-9 rounded-lg border px-3 flex items-center justify-between sm:justify-start gap-2 transition-colors ${
+          <div
+            title={nearestMosque.name}
+            className={`h-9 rounded-lg border px-3 flex items-center gap-2 sm:max-w-[210px] ${
               isLight
-                ? 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                : 'bg-[#090C0B] border-white/10 hover:border-white/20'
+                ? 'bg-slate-50 border-slate-200'
+                : 'bg-[#090C0B] border-white/10'
             }`}
           >
-            <span className="flex items-center gap-2 min-w-0">
-              <MapPin
-                className={`w-3.5 h-3.5 shrink-0 ${
-                  isWithinStrictRadius ? 'text-emerald-500' : 'text-zinc-400'
-                }`}
-              />
-              <span className="text-xs font-semibold truncate max-w-[190px]">
-                {nearestMosque.name}
-              </span>
-            </span>
-            <ExternalLink
-              className={`w-3 h-3 shrink-0 ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}
+            <MapPin
+              className={`w-3.5 h-3.5 shrink-0 ${
+                isWithinStrictRadius ? 'text-emerald-500' : 'text-zinc-400'
+              }`}
             />
-          </a>
+            <span className="text-xs font-semibold truncate">
+              {nearestMosque.name}
+            </span>
+          </div>
         ) : (
           <div
             className={`h-9 rounded-lg border px-3 flex items-center gap-2 ${
@@ -129,15 +121,19 @@ export default function SubuhOverviewCard({
 
         <button
           onClick={() => {
-            if (canCheckIn) onCheckIn();
+            if (canCheckIn || import.meta.env.DEV) onCheckIn();
           }}
-          disabled={!canCheckIn}
+          disabled={!canCheckIn && !import.meta.env.DEV}
           className={`h-9 box-border border px-4 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition-all shrink-0 ${
             canCheckIn
               ? 'border-transparent bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm cursor-pointer'
               : isLight
-              ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed opacity-80'
-              : 'bg-white/[0.04] text-zinc-400 border-white/10 cursor-not-allowed opacity-80'
+              ? `bg-slate-100 text-slate-500 border-slate-200 opacity-80 ${
+                  import.meta.env.DEV ? 'cursor-pointer hover:bg-slate-200' : 'cursor-not-allowed'
+                }`
+              : `bg-white/[0.04] text-zinc-400 border-white/10 opacity-80 ${
+                  import.meta.env.DEV ? 'cursor-pointer hover:bg-white/[0.08]' : 'cursor-not-allowed'
+                }`
           }`}
         >
           {canCheckIn ? (

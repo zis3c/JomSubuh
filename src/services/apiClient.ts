@@ -261,7 +261,7 @@ export async function submitSubuhEvidence(params: {
   if (params.subuhTs !== undefined) form.append('subuh_ts', String(params.subuhTs));
   if (params.syurukTs !== undefined) form.append('syuruk_ts', String(params.syurukTs));
 
-  const res = await apiFetch('/v1/attendance/finalise', {
+  const res = await apiFetch('/v1/attendance/check-in', {
     method: 'POST',
     headers: authHeaders(),
     body: form,

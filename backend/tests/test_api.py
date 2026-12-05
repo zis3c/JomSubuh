@@ -82,7 +82,7 @@ def test_full_verified_subuh_flow_and_replay_protection():
     # Submit valid fresh photo within geofence
     img_bytes = make_jpeg_bytes((10, 160, 100))
     fin_res = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=headers,
         data={
             "session_id": cap["session_id"],
@@ -100,7 +100,7 @@ def test_full_verified_subuh_flow_and_replay_protection():
 
     # Replay attempt with the same nonce must be rejected (409)
     replay_res = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=headers,
         data={
             "session_id": cap["session_id"],
@@ -119,7 +119,7 @@ def test_full_verified_subuh_flow_and_replay_protection():
         json={"mosque_id": mosque_id},
     ).json()
     dup_res = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=headers,
         data={
             "session_id": cap2["session_id"],
@@ -205,7 +205,7 @@ def test_invalid_file_upload_rejected():
     ).json()
 
     res = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=headers,
         data={"session_id": cap["session_id"], "nonce": cap["nonce"]},
         files={"image": ("fake.jpg", b"not-a-real-image", "image/jpeg")},
@@ -236,7 +236,7 @@ def test_perceptual_similarity_routes_to_pending_review():
 
     cap1 = client.post("/v1/capture-sessions", headers=headers, json={"mosque_id": mosque_id}).json()
     res1 = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=headers,
         data={
             "session_id": cap1["session_id"],
@@ -254,7 +254,7 @@ def test_perceptual_similarity_routes_to_pending_review():
     img.resize((100, 75)).save(buf2, format="JPEG", quality=70)
     cap2 = client.post("/v1/capture-sessions", headers=headers, json={"mosque_id": mosque_id}).json()
     res2 = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=headers,
         data={
             "session_id": cap2["session_id"],
@@ -375,7 +375,7 @@ def _submit_with_enforced_window(monkeypatch, email: str, jakim_window, color):
 
     image = make_jpeg_bytes(color)
     return client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=headers,
         data={
             "session_id": cap["session_id"],
@@ -453,7 +453,7 @@ def _submit_with_registry(monkeypatch, email: str, registry_result, color):
     ).json()
 
     return client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=headers,
         data={
             "session_id": cap["session_id"],
@@ -577,7 +577,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
     # 1. Cross-user capture session hijack must be rejected (404)
     cap_a = client.post("/v1/capture-sessions", headers=user_a, json={"mosque_id": mosque_id}).json()
     hijack = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=user_b,
         data={"session_id": cap_a["session_id"], "nonce": cap_a["nonce"], "latitude": "3.1390", "longitude": "101.6869"},
         files={"image": ("qa1.jpg", make_jpeg_bytes((11, 22, 33)), "image/jpeg")},
@@ -586,7 +586,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
 
     # 2. Wrong nonce must be rejected (400)
     wrong_nonce = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=user_a,
         data={"session_id": cap_a["session_id"], "nonce": "tampered-nonce", "latitude": "3.1390", "longitude": "101.6869"},
         files={"image": ("qa2.jpg", make_jpeg_bytes((22, 33, 44)), "image/jpeg")},
@@ -601,7 +601,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
         db.commit()
 
     expired = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=user_a,
         data={"session_id": cap_a["session_id"], "nonce": cap_a["nonce"], "latitude": "3.1390", "longitude": "101.6869"},
         files={"image": ("qa3.jpg", make_jpeg_bytes((33, 44, 55)), "image/jpeg")},
@@ -611,7 +611,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
     # 4. Geofence boundary: ~220m away -> pending_review (warn); ~1km away -> rejected (fail)
     cap_warn = client.post("/v1/capture-sessions", headers=user_a, json={"mosque_id": mosque_id}).json()
     warn_res = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=user_a,
         data={"session_id": cap_warn["session_id"], "nonce": cap_warn["nonce"], "latitude": "3.1410", "longitude": "101.6869", "location_accuracy_m": "5"},
         files={"image": ("qa4.jpg", make_jpeg_bytes((44, 55, 66)), "image/jpeg")},
@@ -621,7 +621,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
 
     cap_fail = client.post("/v1/capture-sessions", headers=user_a, json={"mosque_id": mosque_id}).json()
     fail_res = client.post(
-        "/v1/attendance/finalise",
+        "/v1/attendance/check-in",
         headers=user_a,
         data={"session_id": cap_fail["session_id"], "nonce": cap_fail["nonce"], "latitude": "3.1490", "longitude": "101.6869", "location_accuracy_m": "5"},
         files={"image": ("qa5.jpg", make_jpeg_bytes((55, 66, 77)), "image/jpeg")},

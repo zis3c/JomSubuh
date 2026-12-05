@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import json
 import logging
@@ -683,11 +684,17 @@ async def _mosque_registry_check(mosque: Mosque, now: datetime) -> CheckOutcome:
 
 
 @app.post(
-    "/v1/attendance/finalise",
+    "/v1/attendance/check-in",
     response_model=AttendanceRecordOut,
     dependencies=[Depends(limit_requests("attendance_finalise", max_requests=15, window_seconds=60))],
 )
-async def finalise_attendance(
+@app.post(
+    "/v1/attendance/finalise",
+    response_model=AttendanceRecordOut,
+    include_in_schema=False,
+    dependencies=[Depends(limit_requests("attendance_finalise", max_requests=15, window_seconds=60))],
+)
+async def check_in_attendance(
     session_id: str = Form(...),
     nonce: str = Form(...),
     image: UploadFile = File(...),
@@ -786,7 +793,7 @@ async def finalise_attendance(
         else CheckOutcome("perceptual_similarity", "pass", None, {"similar": False})
     )
 
-    # 4. Geofence & Subuh window checks
+    # 4. Geofence, Subuh window, and OSM mosque registry checks (run network checks concurrently)
     geo_check = evaluate_geofence(
         user_lat=latitude,
         user_lon=longitude,
@@ -795,7 +802,15 @@ async def finalise_attendance(
         mosque_lon=mosque.longitude,
         geofence_radius_m=mosque.geofence_radius_m,
     )
-    if settings.enforce_subuh_window:
+
+    async def _eval_window() -> CheckOutcome:
+        if not settings.enforce_subuh_window:
+            return evaluate_subuh_window(
+                received_at=now,
+                subuh_ts=subuh_ts,
+                syuruk_ts=syuruk_ts,
+                enforce=False,
+            )
         jakim_window = await run_in_threadpool(
             fetch_jakim_subuh_window,
             mosque.latitude,
@@ -803,28 +818,23 @@ async def finalise_attendance(
             now,
         )
         if jakim_window is None:
-            window_check = CheckOutcome(
+            return CheckOutcome(
                 "subuh_window",
                 "warn",
                 "WINDOW_NOT_VERIFIED",
                 {"enforced": True, "source": "jakim-unavailable"},
             )
-        else:
-            window_check = evaluate_subuh_window(
-                received_at=now,
-                subuh_ts=jakim_window[0],
-                syuruk_ts=jakim_window[1],
-                enforce=True,
-            )
-    else:
-        window_check = evaluate_subuh_window(
+        return evaluate_subuh_window(
             received_at=now,
-            subuh_ts=subuh_ts,
-            syuruk_ts=syuruk_ts,
-            enforce=False,
+            subuh_ts=jakim_window[0],
+            syuruk_ts=jakim_window[1],
+            enforce=True,
         )
 
-    registry_check = await _mosque_registry_check(mosque, now)
+    window_check, registry_check = await asyncio.gather(
+        _eval_window(),
+        _mosque_registry_check(mosque, now),
+    )
 
     checks = [
         CheckOutcome("challenge_nonce", "pass", None, {"session_id": cap.id}),

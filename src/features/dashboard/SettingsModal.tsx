@@ -60,6 +60,7 @@ export default function SettingsModal({
 }: SettingsModalProps) {
   const [tab, setTab] = useState<'badges' | 'logs' | 'data'>('badges');
   const [logSearch, setLogSearch] = useState('');
+  const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [cacheCleared, setCacheCleared] = useState(false);
   const [sessions, setSessions] = useState<DeviceSessionItem[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);
@@ -101,7 +102,7 @@ export default function SettingsModal({
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [isOpen, tab, cacheCleared, logSearch, filteredHistory.length, sessions.length, loadingSessions]);
+  }, [isOpen, tab, cacheCleared, logSearch, filteredHistory.length, selectedLogId, sessions.length, loadingSessions]);
 
   if (!isOpen) return null;
 
@@ -183,14 +184,14 @@ export default function SettingsModal({
 
         {/* Clean Segmented Tabs */}
         <div
-          className={`grid grid-cols-3 p-1 rounded-xl border text-[11px] font-semibold ${
+          className={`flex items-center gap-1 p-1 rounded-xl border text-[11px] font-semibold ${
             isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#090C0B] border-white/10'
           }`}
         >
           <button
             type="button"
             onClick={() => setTab('badges')}
-            className={`h-8 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
               tab === 'badges'
                 ? isLight
                   ? 'bg-white text-slate-900 shadow-sm'
@@ -198,13 +199,13 @@ export default function SettingsModal({
                 : 'opacity-65 hover:opacity-100'
             }`}
           >
-            <Award className="w-3.5 h-3.5" />
+            <Award className="w-3.5 h-3.5 shrink-0" />
             <span>{lang === 'ms' ? 'Lencana' : 'Badges'}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('logs')}
-            className={`h-8 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
               tab === 'logs'
                 ? isLight
                   ? 'bg-white text-slate-900 shadow-sm'
@@ -212,13 +213,13 @@ export default function SettingsModal({
                 : 'opacity-65 hover:opacity-100'
             }`}
           >
-            <Clock className="w-3.5 h-3.5" />
+            <Clock className="w-3.5 h-3.5 shrink-0" />
             <span>{lang === 'ms' ? 'Log Rekod' : 'Record Log'}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('data')}
-            className={`h-8 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
               tab === 'data'
                 ? isLight
                   ? 'bg-white text-slate-900 shadow-sm'
@@ -226,7 +227,7 @@ export default function SettingsModal({
                 : 'opacity-65 hover:opacity-100'
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5" />
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
             <span>{lang === 'ms' ? 'Sesi & Data' : 'Session & Data'}</span>
           </button>
         </div>
@@ -311,56 +312,112 @@ export default function SettingsModal({
 
                 <div
                   data-lenis-prevent
-                  className="custom-scroll max-h-56 overflow-y-auto overscroll-contain space-y-1.5 pr-1 pb-4 [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)]"
+                  className={`custom-scroll overflow-y-auto overscroll-contain space-y-1.5 pr-1 pb-4 transition-[max-height] duration-300 ease-out [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)] ${
+                    selectedLogId ? 'max-h-80' : 'max-h-56'
+                  }`}
                 >
                   {filteredHistory.length === 0 ? (
                     <p className="text-xs opacity-60 text-center py-6">
                       {lang === 'ms' ? 'Tiada rekod Subuh ditemui.' : 'No Subuh records found.'}
                     </p>
                   ) : (
-                    filteredHistory.slice(0, 50).map((item, idx) => (
-                      <div
-                        key={item.id}
-                        className={`rounded-xl border px-3 py-2 space-y-1 text-xs ${
-                          isLight
-                            ? 'bg-slate-50 border-slate-200'
-                            : 'bg-[#090C0B] border-white/10'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold truncate">
-                            <span className="opacity-45 tabular-nums mr-1.5">{idx + 1}.</span>
-                            {item.mosque_name}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                              item.status === 'verified'
-                                ? 'bg-emerald-500/15 text-emerald-400'
-                                : item.status === 'pending_review'
-                                ? 'bg-amber-500/15 text-amber-400'
-                                : 'bg-rose-500/15 text-rose-400'
-                            }`}
-                          >
-                            {statusLabel(item.status, lang)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 text-[11px] opacity-70">
-                          <span className="truncate">
-                            {attendanceReason(item.reason_summary, lang)}
-                          </span>
-                          <span className="tabular-nums shrink-0">
-                            {new Date(item.server_received_at).toLocaleString('en-GB', {
-                              day: '2-digit',
-                              month: '2-digit',
-                              year: '2-digit',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              hour12: true,
-                            })}
-                          </span>
-                        </div>
-                      </div>
-                    ))
+                    filteredHistory.slice(0, 50).map((item, idx) => {
+                      const isExpanded = selectedLogId === item.id;
+                      const checkLabelMap: Record<string, string> = {
+                        challenge_nonce: lang === 'ms' ? 'Sesi Kamera' : 'Camera Session',
+                        image_decode: lang === 'ms' ? 'Format Foto' : 'Photo Format',
+                        duplicate_hash: lang === 'ms' ? 'Gambar Unik' : 'Unique Photo',
+                        perceptual_similarity: lang === 'ms' ? 'Gambar Berbeza' : 'Distinct Photo',
+                        geofence: lang === 'ms' ? 'Lokasi 150m' : '150m Location',
+                        mosque_registry: lang === 'ms' ? 'Daftar Masjid' : 'Mosque Registry',
+                        subuh_window: lang === 'ms' ? 'Waktu Subuh' : 'Subuh Window',
+                      };
+
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setSelectedLogId(isExpanded ? null : item.id)}
+                          className={`w-full text-left rounded-xl border px-3 py-2 space-y-1.5 text-xs transition-colors cursor-pointer ${
+                            isExpanded
+                              ? 'border-emerald-500/45 bg-emerald-500/5'
+                              : isLight
+                              ? 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                              : 'bg-[#090C0B] border-white/10 hover:border-white/20'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold truncate">
+                              <span className="opacity-45 tabular-nums mr-1.5">{idx + 1}.</span>
+                              {item.mosque_name}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                item.status === 'verified'
+                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  : item.status === 'pending_review'
+                                  ? 'bg-amber-500/15 text-amber-400'
+                                  : 'bg-rose-500/15 text-rose-400'
+                              }`}
+                            >
+                              {statusLabel(item.status, lang)}
+                            </span>
+                          </div>
+                          <div className="flex items-start justify-between gap-2 text-[11px] opacity-75">
+                            <span className={isExpanded ? 'leading-relaxed' : 'truncate'}>
+                              {attendanceReason(item.reason_summary, lang)}
+                            </span>
+                            <span className="tabular-nums shrink-0">
+                              {new Date(item.server_received_at).toLocaleString('en-GB', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: true,
+                              })}
+                            </span>
+                          </div>
+                          {item.checks && item.checks.length > 0 && (
+                            <div
+                              className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out ${
+                                isExpanded
+                                  ? 'grid-rows-[1fr] opacity-100 mt-1.5'
+                                  : 'grid-rows-[0fr] opacity-0 mt-0'
+                              }`}
+                            >
+                              <div className="overflow-hidden">
+                                <div className="pt-1.5 border-t border-white/10 grid grid-cols-2 gap-1.5">
+                                  {item.checks.map((chk) => (
+                                    <div
+                                      key={chk.check_name}
+                                      className={`rounded-lg border px-2 py-1 flex items-center justify-between gap-1 text-[10px] ${
+                                        isLight ? 'bg-white border-slate-200' : 'bg-[#111615] border-white/10'
+                                      }`}
+                                    >
+                                      <span className="truncate opacity-80">
+                                        {checkLabelMap[chk.check_name] ?? chk.check_name}
+                                      </span>
+                                      <span
+                                        className={`font-bold uppercase shrink-0 ${
+                                          chk.result === 'pass'
+                                            ? 'text-emerald-400'
+                                            : chk.result === 'warn'
+                                            ? 'text-amber-400'
+                                            : 'text-rose-400'
+                                        }`}
+                                      >
+                                        {chk.result}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })
                   )}
                 </div>
               </div>

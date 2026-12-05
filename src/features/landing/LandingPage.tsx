@@ -100,8 +100,8 @@ export default function LandingPage({
             {lang === 'ms' ? 'Terma' : 'Terms'}
           </a>
           <span aria-hidden="true">·</span>
-          <a href="/.well-known/security.txt" className="hover:text-emerald-500 transition-colors">
-            Security
+          <a href="/security.html" className="hover:text-emerald-500 transition-colors">
+            {lang === 'ms' ? 'Keselamatan' : 'Security'}
           </a>
         </p>
       </footer>

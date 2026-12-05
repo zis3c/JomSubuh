@@ -33,6 +33,14 @@ export default function App() {
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
+
+  useEffect(() => {
+    const bg = isLight ? '#F8FAFC' : '#090C0B';
+    document.documentElement.style.backgroundColor = bg;
+    document.body.style.backgroundColor = bg;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta) meta.content = bg;
+  }, [isLight]);
   const [isNotFound, setIsNotFound] = useState(() => {
     const p = window.location.pathname;
     return p !== '/' && p !== '/index.html';

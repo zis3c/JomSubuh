@@ -129,7 +129,7 @@ export default function HeroSection({ lang, isLight }: HeroSectionProps) {
 
         <div className="pt-2 flex justify-center">
           <div
-            className={`inline-flex flex-wrap items-center justify-center gap-3 px-4 py-2.5 rounded-xl border text-xs ${cardClass(isLight)}`}
+            className={`inline-flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-3 gap-y-1 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl border text-xs ${cardClass(isLight)}`}
           >
             <span className="flex items-center gap-1.5 font-semibold text-emerald-500">
               <Clock className="w-3.5 h-3.5" />
@@ -142,7 +142,7 @@ export default function HeroSection({ lang, isLight }: HeroSectionProps) {
               Syuruk {subuhInfo?.syurukTime ?? '07:08 am'}
             </span>
             {liveSubuh && (
-              <span className="text-[11px] font-semibold text-emerald-500 tabular-nums">
+              <span className="hidden sm:inline text-[11px] font-semibold text-emerald-500 tabular-nums">
                 {liveSubuh.countdownText}
               </span>
             )}

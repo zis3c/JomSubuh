@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { Bell, BellRing, LogOut, Moon, Sun } from 'lucide-react';
 import { updateCurrentUserProfile, type AuthUser } from '@/services/apiClient';
 import { iconButtonClass } from '@/styles/theme';
 
 interface ProfileMenuProps {
   user: AuthUser;
   lang: 'ms' | 'en';
+  setLang: (lang: 'ms' | 'en') => void;
   isLight: boolean;
+  setIsLight: (val: boolean) => void;
+  reminderEnabled: boolean;
+  onToggleReminder: () => void;
+  onLogout: () => void;
   onUserUpdated: (user: AuthUser) => void;
   onOpenPassport: () => void;
 }
@@ -13,7 +19,12 @@ interface ProfileMenuProps {
 export default function ProfileMenu({
   user,
   lang,
+  setLang,
   isLight,
+  setIsLight,
+  reminderEnabled,
+  onToggleReminder,
+  onLogout,
   onUserUpdated,
   onOpenPassport,
 }: ProfileMenuProps) {
@@ -86,17 +97,17 @@ export default function ProfileMenu({
           setProfileFeedback(null);
           setProfileOpen((p) => !p);
         }}
-        className={`h-8 flex items-center gap-2 pl-1.5 pr-2.5 rounded-full border transition-colors ${iconBtnClass}`}
+        className={`h-7 w-7 p-0 justify-center sm:h-8 sm:w-auto sm:pl-1.5 sm:pr-2.5 sm:justify-start flex items-center gap-2 rounded-full border transition-colors shrink-0 ${iconBtnClass}`}
       >
         {user.avatar_url ? (
           <img
             src={user.avatar_url}
             alt={user.display_name || 'Profile'}
             referrerPolicy="no-referrer"
-            className="w-5 h-5 rounded-full object-cover"
+            className="w-5 h-5 rounded-full object-cover shrink-0"
           />
         ) : (
-          <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-500 text-[10px] font-bold flex items-center justify-center">
+          <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-500 text-[10px] font-bold flex items-center justify-center shrink-0">
             {initials}
           </span>
         )}
@@ -199,6 +210,51 @@ export default function ProfileMenu({
           >
             {savingProfile ? '...' : lang === 'ms' ? 'Simpan Profil' : 'Save Profile'}
           </button>
+
+          <div
+            className={`sm:hidden pt-2.5 border-t grid grid-cols-4 gap-1.5 ${
+              isLight ? 'border-slate-200' : 'border-white/10'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setLang(lang === 'ms' ? 'en' : 'ms')}
+              className={`h-8 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center transition-colors ${iconBtnClass}`}
+            >
+              {lang === 'ms' ? 'EN' : 'BM'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsLight(!isLight)}
+              aria-label="Toggle theme"
+              className={`h-8 rounded-lg border inline-flex items-center justify-center transition-colors ${iconBtnClass}`}
+            >
+              {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={onToggleReminder}
+              aria-label="Toggle Subuh reminder"
+              className={`h-8 rounded-lg border inline-flex items-center justify-center transition-colors ${
+                reminderEnabled
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
+                  : iconBtnClass
+              }`}
+            >
+              {reminderEnabled ? <BellRing className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setProfileOpen(false);
+                onLogout();
+              }}
+              aria-label="Log out"
+              className={`h-8 rounded-lg border inline-flex items-center justify-center transition-colors ${iconBtnClass}`}
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </form>
       )}
     </div>

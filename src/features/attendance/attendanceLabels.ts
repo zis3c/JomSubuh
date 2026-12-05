@@ -7,7 +7,7 @@ const CHECK_LABELS: Record<string, { ms: string; en: string }> = {
   WINDOW_NOT_PROVIDED: { ms: 'waktu Subuh tidak lengkap', en: 'Subuh window not provided' },
   EXACT_DUPLICATE_IMAGE: { ms: 'gambar sama pernah dihantar', en: 'duplicate image' },
   SIMILAR_IMAGE_DETECTED: { ms: 'gambar hampir sama dikesan', en: 'similar image detected' },
-  MOSQUE_NOT_VERIFIED: { ms: 'masjid tidak disahkan dalam peta OSM', en: 'mosque not verified in OSM registry' },
+  MOSQUE_NOT_VERIFIED: { ms: 'lokasi masjid belum disahkan', en: 'mosque location not yet verified' },
   WINDOW_NOT_VERIFIED: { ms: 'waktu Subuh tidak dapat disahkan', en: 'Subuh window could not be verified' },
   EMPTY_FILE: { ms: 'fail kosong', en: 'empty file' },
   FILE_TOO_LARGE: { ms: 'fail terlalu besar', en: 'file too large' },
