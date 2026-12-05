@@ -1,20 +1,126 @@
-# JomSubuh Architecture
+# Architecture
 
 ## Overview
-JomSubuh is a **Subuh-only** Progressive Web App (PWA) paired with a single **Python FastAPI** backend, **SQLAlchemy** database (SQLite for local dev, PostgreSQL for production), and **Cloudflare R2** private object storage. No Rust or native Android APK is used.
 
-## Components
-1. **PWA Frontend (`src/`):**
-   - Built with React 19, TypeScript, Vite, Tailwind CSS v4, and `vite-plugin-pwa`.
-   - **Prayer Times (`src/services/jakimApi.ts`):** Fetches official Malaysian Subuh & Syuruk times from `api.waktusolat.app` (JAKIM e-Solat) and auto-detects the JAKIM zone from GPS coordinates.
-   - **Nearby Surau & Masjid (`src/services/mosqueFinder.ts`):** Uses Browser Geolocation + OpenStreetMap Overpass API (zero cost, no API key) to find nearby surau/masjid sorted by Haversine distance, with Google Maps directions links.
-   - **In-App Capture (`src/features/checkin/SubuhCheckInModal.tsx`):** Captures a live photo via `getUserMedia({ video: { facingMode: 'environment' } })` (no gallery picker), computes client-side SHA-256, and submits to FastAPI.
-   - **Google SSO (`src/features/auth/GoogleSignInButton.tsx`):** Authenticates exclusively via Google Identity Services OIDC ID tokens.
+JomSubuh is a Subuh-only Progressive Web App (PWA) with a Python FastAPI backend. It supports any surau or mosque, not a fixed campus or mosque. The assumed scale is under 200 active users, with SQLite for local development and PostgreSQL for production.
 
-2. **FastAPI Backend (`backend/app/`):**
-   - `auth.py`: Verifies Google OIDC ID tokens (`google-auth`) and issues HS256 session JWTs.
-   - `main.py`: Exposes `/v1/auth/*`, `/v1/mosques`, `/v1/capture-sessions`, `/v1/attendance/*`, and `/v1/account/*` (export & deletion).
-   - `verification.py`: Validates uploaded image bytes with Pillow, computes server-side SHA-256 and 64-bit perceptual aHash, evaluates geofence distance with GPS accuracy tolerance, and checks the Subuh–Syuruk window.
-   - `streak.py`: Computes `current_streak`, `longest_streak`, and 14-day history in `Asia/Kuala_Lumpur` (`UTC+8`).
-   - `storage.py`: Stores original evidence images in a private Cloudflare R2 bucket via `boto3` (or `backend/local_evidence/` in local dev) using opaque random keys.
-   - `rate_limit.py`: Sliding-window rate limiter on auth, challenge, and upload endpoints.
+Frontend: React 19, TypeScript 6, Vite 8, Tailwind CSS 4, and `vite-plugin-pwa` (Workbox).
+
+Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pillow, Google OIDC, and PyJWT.
+
+Storage: SQLite or PostgreSQL for records, and a private Cloudflare R2 bucket (or a private local folder) for evidence when raw storage is enabled.
+
+## High-level flow
+
+```text
+Mobile browser / installed PWA
+  |  HTTPS fetch to /v1/*
+  v
+FastAPI backend
+  |-- SQLAlchemy -> SQLite (dev) or PostgreSQL (prod)
+  |-- JAKIM API (api.waktusolat.app) for Subuh and Syuruk times
+  |-- OpenStreetMap Overpass for nearby mosques and registry checks
+  |-- Google OIDC for sign-in
+  `-- Cloudflare R2 or backend/local_evidence for raw evidence (optional)
+
+Cloudflare Pages
+  |-- static PWA assets
+  `-- /api/mosques Pages Function: Overpass proxy with CORS
+```
+
+## Frontend
+
+- `src/features/landing/`: public landing page. Copy is in `landingContent.ts`.
+- `src/features/auth/`: Google Sign-In button.
+- `src/features/checkin/`: live camera modal, SHA-256, and evidence submission.
+- `src/features/dashboard/`: overview card, monthly calendar, streaks, settings, profile menu, owner inspector, and streak passport.
+- `src/services/jakimApi.ts`: JAKIM zone detection, Subuh window, and live countdown.
+- `src/services/mosqueFinder.ts`: geolocation and OpenStreetMap Overpass search.
+- `src/services/apiClient.ts`: same-origin API client, cookie session, date export, and client error reporting.
+- `src/styles/theme.ts`: shared light/dark class helpers.
+- `vite.config.ts`: Vite build, PWA/Workbox, CSP and `_headers` generation.
+
+The frontend does not persist the session token in `localStorage`. It uses the `HttpOnly` cookie and keeps a non-sensitive cached profile for faster rendering. A legacy Bearer token is migrated to a cookie on the first `GET /v1/auth/me`.
+
+## Backend
+
+- `backend/app/auth.py`: Google OIDC verification, JWT creation, cookie session, per-device `UserSession`, and token revocation.
+- `backend/app/main.py`: HTTP routes, request size limits, security headers, JSON request logging, attendance pipeline, owner review, and account export/deletion.
+- `backend/app/verification.py`: image validation, SHA-256, 64-bit perceptual hash, Haversine geofence, and Subuh window checks.
+- `backend/app/jakim.py`: server-side JAKIM zone and prayer-time lookup with a short cache. The server does not trust client-supplied prayer times in production.
+- `backend/app/mosque_registry.py`: OpenStreetMap Overpass check for mosque coordinates, with a 30-day refresh.
+- `backend/app/rate_limit.py`: database-backed sliding-window limiter shared by all workers. Forwarded IP headers are trusted only when `TRUST_PROXY_HEADERS=true`.
+- `backend/app/storage.py`: private R2 or local evidence storage with opaque keys.
+- `backend/app/streak.py`: Malaysia-date streak, best streak, and 14-day history.
+- `backend/migrations/`: Alembic baseline and schema changes. Production uses migrations, not `create_all`.
+
+## Attendance pipeline
+
+1. The user signs in with Google SSO. The backend issues a JWT, stores a `UserSession`, and sets an `HttpOnly` cookie.
+2. The user selects a mosque found through OpenStreetMap. The backend records the coordinates and checks the OSM registry.
+3. `POST /v1/capture-sessions` issues a one-time nonce. The backend stores only its SHA-256 hash, with a five-minute TTL.
+4. The browser captures a live camera frame, computes a client SHA-256, and submits the image with the nonce, coordinates, and accuracy.
+5. The backend consumes the nonce atomically. A replay or a concurrent second use returns `409`.
+6. The backend validates the image format, byte size, and pixel count, then computes server SHA-256 and a perceptual hash.
+7. Exact duplicates are rejected. Near-duplicates and ambiguous signals become warnings.
+8. The backend checks the raw geofence distance. Reported accuracy never extends the 150m pass radius.
+9. In production, the backend fetches JAKIM times and checks the 15-minute window. If JAKIM is unavailable, the record goes to `pending_review`.
+10. The backend checks the mosque against OSM. If OSM is unavailable or the mosque is not found, the record goes to `pending_review`.
+11. Only one `verified` record per user per Malaysia date is allowed.
+12. The record and verification checks are saved. Evidence is discarded in zero-retention mode, or stored privately when raw evidence is enabled.
+
+## Authentication and sessions
+
+- Google OIDC ID token is verified with the configured `GOOGLE_CLIENT_ID`.
+- The backend issues an HS256 JWT containing `sub`, `email`, `ver`, `jti`, `iat`, and `exp`.
+- A per-device `UserSession` row supports listing active devices, revoking one device, and revoking other sessions.
+- Logout revokes the current device session. Legacy tokens without `jti` increment `token_version`, revoking all older tokens.
+- Cookie-authenticated writes require an allowlisted `Origin` header to block CSRF.
+- Production refuses to start with a default/short JWT secret, insecure cookie, localhost CORS, empty Google Client ID, or Subuh enforcement disabled.
+
+## Storage and privacy
+
+- Zero-retention is the default: the image is processed in memory and not saved.
+- When `STORE_RAW_EVIDENCE=true`, the image is stored with an opaque key in a private R2 bucket, falling back to a private local folder.
+- The image content type and extension are derived from the validated image format.
+- Account export returns the user's records as JSON. Account deletion removes records, capture sessions, mosques, and stored evidence.
+- No public leaderboard, no facial recognition, and no continuous background location tracking.
+
+## Security headers and rate limits
+
+- FastAPI adds CSP, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, and `X-Request-ID` to every response.
+- The Vite build generates `_headers` and `_redirects` for Cloudflare Pages.
+- Request body limits: `MAX_JSON_BODY_BYTES`, `MAX_UPLOAD_BYTES`, and `MAX_IMAGE_PIXELS`.
+- Rate limits cover login, mosque creation, capture sessions, attendance finalise, and client errors.
+
+## Monitoring
+
+- One-line JSON logs for every request: `event`, `request_id`, method, path, status, duration, and client IP.
+- `POST /v1/client-errors` accepts bounded frontend error reports and logs them.
+- `GET /health` and `GET /readyz` support uptime monitoring.
+- GitHub Actions runs frontend typecheck, unit tests, build, Playwright e2e, backend tests, and Ruff.
+- `.github/workflows/uptime.yml` checks a configured production URL.
+
+## Third parties
+
+- **JAKIM:** `https://api.waktusolat.app` for zone detection and prayer times.
+- **OpenStreetMap Overpass:** nearby mosque search and registry verification.
+- **Google Identity Services:** sign-in only.
+- **Cloudflare:** Pages hosting, Pages Functions, and optional R2 storage.
+
+## Project layout
+
+```text
+backend/app/       FastAPI application and security controls
+backend/migrations Alembic migrations
+backend/tests/     Pytest suites
+src/               App shell, entrypoint, and providers
+src/features/      auth, checkin, dashboard, landing, pwa
+src/services/      API, JAKIM, and mosque discovery clients
+src/styles/        Tailwind entry and shared theme helpers
+e2e/               Playwright browser tests
+functions/         Cloudflare Pages Functions
+public/            Static assets, privacy, terms, security page, headers
+scripts/           Backup and operational tooling
+docs/              Architecture, API, operations, security, threat model
+```

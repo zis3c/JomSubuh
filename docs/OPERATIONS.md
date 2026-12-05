@@ -1,66 +1,141 @@
-# JomSubuh Operations
+# Operations
 
-## Health and readiness
+This runbook covers deployment, migrations, monitoring, backups, and incidents for JomSubuh. Installation steps are in [Installation](INSTALLATION.md).
 
-- `GET /health` returns service status and feature flags.
-- `GET /readyz` checks the database and returns `503` when unavailable.
+## Service map
 
-Point an uptime monitor at `/readyz`. The scheduled GitHub workflow uses the repository variable `PRODUCTION_HEALTH_URL`.
+| Component | Host | Purpose |
+| :--- | :--- | :--- |
+| PWA | Cloudflare Pages | React app, Workbox service worker, privacy and terms pages |
+| Mosque proxy | Cloudflare Pages Function | Overpass proxy with CORS |
+| API | FastAPI host | Auth, attendance verification, records, owner review |
+| Database | PostgreSQL or SQLite | Users, sessions, mosques, records, checks, audit events, rate limits |
+| Evidence storage | Cloudflare R2 or local folder | Optional raw photos |
+| External data | JAKIM and OpenStreetMap | Prayer times and mosque data |
+
+## Production checklist
+
+- `ENVIRONMENT=production`.
+- `JWT_SECRET_KEY` is unique and at least 32 characters.
+- `GOOGLE_CLIENT_ID` matches the frontend `VITE_GOOGLE_CLIENT_ID`.
+- `CORS_ORIGINS` and `TRUSTED_HOSTS` are exact production values.
+- `TRUST_PROXY_HEADERS=true` only behind a trusted proxy.
+- `ENFORCE_SUBUH_WINDOW=true`.
+- `SESSION_COOKIE_SECURE=true`.
+- `SESSION_COOKIE_SAMESITE=none` only when frontend and API are on different sites.
+- `REQUIRE_MOSQUE_REGISTRY_VERIFICATION=true`.
+- `STORE_RAW_EVIDENCE=false` for zero-retention, or a private R2 bucket.
+- The app refuses to start when JWT, cookie, CORS, Google Client ID, or Subuh enforcement is unsafe.
+
+## Deploy frontend
+
+```powershell
+$env:VITE_API_BASE_URL='https://api.example.com'
+$env:VITE_GOOGLE_CLIENT_ID='...'
+npm run build
+npx wrangler pages deploy dist --project-name=jomsubuh
+```
+
+The build generates `dist/_headers` and `dist/_redirects` for Cloudflare Pages. The Pages Function in `functions/api/mosques.ts` is deployed with the same project.
+
+## Deploy backend
+
+### Docker and PostgreSQL
+
+```powershell
+$env:POSTGRES_PASSWORD='...'
+$env:JWT_SECRET_KEY='...'
+$env:GOOGLE_CLIENT_ID='...'
+$env:CORS_ORIGINS='https://app.example.com'
+$env:OWNER_EMAILS='owner@example.com'
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+The image runs migrations and starts uvicorn as a non-root user. Terminate TLS at Cloudflare, nginx, or the platform load balancer.
+
+### Manual
+
+```powershell
+$env:PYTHONPATH='backend'
+backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
+backend\.venv\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 8000
+```
+
+## Database and migrations
+
+Production uses PostgreSQL and Alembic. The app skips `create_all` in production.
+
+```powershell
+backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
+```
+
+Back up the database before a migration. Test data-changing migrations on a staging copy.
 
 ## Backups
-
-Run the backup script on a schedule:
 
 ```powershell
 powershell -File scripts\backup.ps1 -OutDir D:\backups\jomsubuh
 ```
 
-- SQLite uses the online backup API, safe while the app is running.
-- PostgreSQL uses `pg_dump --format=custom` and needs PostgreSQL client tools.
+- SQLite uses the online backup API.
+- PostgreSQL uses `pg_dump --format=custom`.
 - Local evidence is zipped when present.
-- Backups older than 30 days are deleted from the chosen folder.
+- Backups older than 30 days are removed.
 
-Restore SQLite: stop the API, copy the backup over `jomsubuh.db`, start the API.
-Restore PostgreSQL: `pg_restore --clean --no-owner -d "$DATABASE_URL" backup.sql`.
+Restore SQLite by stopping the API and replacing `jomsubuh.db`. Restore PostgreSQL with `pg_restore` against the production database.
 
-## Logs
+## Logs and monitoring
 
-The API writes one JSON object per request to stderr with `event`, `request_id`, `method`, `path`, `status`, `duration_ms`, and `client_ip`. Client-side errors arrive at `POST /v1/client-errors`.
+The API writes one JSON object per request to stderr with `event`, `request_id`, method, path, status, duration, and client IP. Keep at least 30 days and alert on `request_failed` and repeated `5xx`.
 
-- Collect stderr with your process manager or container runtime.
-- Keep at least 30 days.
-- Alert on `request_failed` events and on `/readyz` failures.
-- Do not log request bodies, cookies, or authorization headers.
+- `GET /health` reports status and feature flags.
+- `GET /readyz` checks the database and returns `503` when unavailable.
+- `POST /v1/client-errors` collects bounded frontend errors.
+- Set the GitHub repository variable `PRODUCTION_HEALTH_URL` to the `/readyz` URL. The uptime workflow checks it every 15 minutes.
 
-## Migrations
+Never log request bodies, cookies, authorization headers, or evidence images.
 
-Run before every deploy:
+## Rate limits
 
-```powershell
-alembic -c backend\alembic.ini upgrade head
-```
+| Endpoint | Limit |
+| :--- | :--- |
+| `POST /v1/auth/google` | 20/min per IP |
+| `POST /v1/mosques` | 20/min per IP |
+| `POST /v1/capture-sessions` | 20/min per IP |
+| `POST /v1/attendance/finalise` and `/check-in` | 15/min per IP |
+| `POST /v1/client-errors` | 30/min per IP |
 
-Production never uses `create_all`; that only runs when `ENVIRONMENT` is not `production`.
+Limits are database-backed and shared across workers. Set `TRUST_PROXY_HEADERS=true` only when a trusted proxy overwrites the forwarding headers.
 
-## Deployment
+## Data and privacy
 
-A minimal container setup is included:
+Zero-retention is the default. When raw evidence is enabled, use a private R2 bucket and protect the credentials. Account export and deletion are available in the app. Do not copy production evidence or student data into development or CI.
 
-```powershell
-$env:POSTGRES_PASSWORD = "..."
-$env:JWT_SECRET_KEY = "..."
-$env:GOOGLE_CLIENT_ID = "..."
-$env:CORS_ORIGINS = "https://your-app.example"
-$env:OWNER_EMAILS = "owner@example.com"
-docker compose -f docker-compose.prod.yml up -d --build
-```
+## Key rotation
 
-Terminate TLS at a reverse proxy or platform load balancer and forward `X-Forwarded-Proto` and the client IP. Set `TRUST_PROXY_HEADERS=true` only when a trusted proxy sets those headers.
+### JWT secret
 
-## Incident checklist
+Generate a new secret of 32+ random characters, update `JWT_SECRET_KEY`, and restart the API. All existing sessions become invalid.
+
+### Google OAuth
+
+Rotate the Web Client in Google Cloud Console, update `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`, then rebuild and redeploy the frontend. Verify the authorized origins.
+
+### R2 credentials
+
+Create a token with the same bucket permissions, update `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, restart the API, and verify a raw evidence read and write when that mode is enabled.
+
+### Owner emails
+
+Update `OWNER_EMAILS` and restart the API. Verify that only the intended account can open the Owner Inspector.
+
+## Incident response
 
 1. Check `/readyz` and recent `request_failed` logs.
 2. Verify database disk space and connection limits.
-3. Confirm JAKIM and Overpass availability; records will go to `pending_review` when they fail.
-4. If a secret leaked, rotate `JWT_SECRET_KEY` (this invalidates all sessions) and the affected provider keys.
+3. Confirm JAKIM and Overpass availability. Records go to `pending_review` when they fail.
+4. If a secret leaked, rotate `JWT_SECRET_KEY` (invalidates sessions) and the affected provider keys.
 5. Restore the latest backup if data corruption is confirmed.
+6. Record the timeline and follow-up actions in the incident issue.
+
+Do not ask users to share credentials, session tokens, or evidence photos in a public issue.
