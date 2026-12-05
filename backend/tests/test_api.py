@@ -548,3 +548,88 @@ def test_owner_overview_requires_owner_email():
     assert body["storage_backend"] == "zero_retention"
     assert isinstance(body["users"], list)
     assert isinstance(body["recent_records"], list)
+
+
+def test_attendance_security_qa_vectors(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from app.database import SessionLocal
+    from app.models import CaptureSession
+    from app.config import settings
+
+    user_a = login_dev_google("qa_user_a@example.com")
+    user_b = login_dev_google("qa_user_b@example.com")
+
+    mosque_res = client.post(
+        "/v1/mosques",
+        headers=user_a,
+        json={
+            "name": "Masjid QA Security",
+            "mosque_type": "masjid",
+            "latitude": 3.1390,
+            "longitude": 101.6869,
+            "geofence_radius_m": 150,
+            "location_source": "place_search",
+        },
+    )
+    assert mosque_res.status_code == 200
+    mosque_id = mosque_res.json()["id"]
+
+    # 1. Cross-user capture session hijack must be rejected (404)
+    cap_a = client.post("/v1/capture-sessions", headers=user_a, json={"mosque_id": mosque_id}).json()
+    hijack = client.post(
+        "/v1/attendance/finalise",
+        headers=user_b,
+        data={"session_id": cap_a["session_id"], "nonce": cap_a["nonce"], "latitude": "3.1390", "longitude": "101.6869"},
+        files={"image": ("qa1.jpg", make_jpeg_bytes((11, 22, 33)), "image/jpeg")},
+    )
+    assert hijack.status_code == 404
+
+    # 2. Wrong nonce must be rejected (400)
+    wrong_nonce = client.post(
+        "/v1/attendance/finalise",
+        headers=user_a,
+        data={"session_id": cap_a["session_id"], "nonce": "tampered-nonce", "latitude": "3.1390", "longitude": "101.6869"},
+        files={"image": ("qa2.jpg", make_jpeg_bytes((22, 33, 44)), "image/jpeg")},
+    )
+    assert wrong_nonce.status_code == 400
+
+    # 3. Expired capture session must be rejected (400)
+    with SessionLocal() as db:
+        row = db.get(CaptureSession, cap_a["session_id"])
+        assert row is not None
+        row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=5)
+        db.commit()
+
+    expired = client.post(
+        "/v1/attendance/finalise",
+        headers=user_a,
+        data={"session_id": cap_a["session_id"], "nonce": cap_a["nonce"], "latitude": "3.1390", "longitude": "101.6869"},
+        files={"image": ("qa3.jpg", make_jpeg_bytes((33, 44, 55)), "image/jpeg")},
+    )
+    assert expired.status_code == 400
+
+    # 4. Geofence boundary: ~220m away -> pending_review (warn); ~1km away -> rejected (fail)
+    cap_warn = client.post("/v1/capture-sessions", headers=user_a, json={"mosque_id": mosque_id}).json()
+    warn_res = client.post(
+        "/v1/attendance/finalise",
+        headers=user_a,
+        data={"session_id": cap_warn["session_id"], "nonce": cap_warn["nonce"], "latitude": "3.1410", "longitude": "101.6869", "location_accuracy_m": "5"},
+        files={"image": ("qa4.jpg", make_jpeg_bytes((44, 55, 66)), "image/jpeg")},
+    )
+    assert warn_res.status_code == 200
+    assert warn_res.json()["status"] == "pending_review"
+
+    cap_fail = client.post("/v1/capture-sessions", headers=user_a, json={"mosque_id": mosque_id}).json()
+    fail_res = client.post(
+        "/v1/attendance/finalise",
+        headers=user_a,
+        data={"session_id": cap_fail["session_id"], "nonce": cap_fail["nonce"], "latitude": "3.1490", "longitude": "101.6869", "location_accuracy_m": "5"},
+        files={"image": ("qa5.jpg", make_jpeg_bytes((55, 66, 77)), "image/jpeg")},
+    )
+    assert fail_res.status_code == 200
+    assert fail_res.json()["status"] == "rejected"
+
+    # 5. Zero-retention: raw image endpoint must return 404 when store_raw_evidence is False
+    monkeypatch.setattr(settings, "store_raw_evidence", False)
+    img_res = client.get(f"/v1/attendance/{warn_res.json()['id']}/image", headers=user_a)
+    assert img_res.status_code == 404
