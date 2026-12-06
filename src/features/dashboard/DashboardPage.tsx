@@ -27,6 +27,7 @@ import {
 import ConfirmModal from '@/components/ConfirmModal';
 import SubuhCheckInModal from '@/features/checkin/SubuhCheckInModal';
 import SettingsModal from '@/features/dashboard/SettingsModal';
+import BadgesModal from '@/features/dashboard/BadgesModal';
 import OwnerInspectorModal from '@/features/dashboard/OwnerInspectorModal';
 import DashboardHeader from './DashboardHeader';
 import SubuhOverviewCard from './SubuhOverviewCard';
@@ -46,6 +47,22 @@ interface DashboardPageProps {
 }
 
 const DISCOVERY_RADIUS_M = 3000;
+const DEMO_SUBUH_ENABLED =
+  import.meta.env.DEV && import.meta.env.VITE_DEMO_SUBUH_WINDOW === '1';
+const DEMO_COORDS: UserCoordinates = {
+  latitude: 3.1419,
+  longitude: 101.6917,
+  accuracyMeters: 8,
+};
+const DEMO_MOSQUE: NearbyMosque = {
+  id: 'demo-mosque',
+  name: 'Masjid Demo',
+  type: 'masjid',
+  latitude: 3.1419,
+  longitude: 101.6917,
+  distanceMeters: 12,
+  googleMapsUrl: 'https://maps.google.com/?q=3.1419,101.6917',
+};
 
 export default function DashboardPage({
   user,
@@ -67,9 +84,11 @@ export default function DashboardPage({
   const [subuhWindow, setSubuhWindow] = useState<SubuhWindowInfo | null>(null);
   const [loadingJakim, setLoadingJakim] = useState(true);
 
-  const [userCoords, setUserCoords] = useState<UserCoordinates | null>(null);
+  const [userCoords, setUserCoords] = useState<UserCoordinates | null>(
+    DEMO_SUBUH_ENABLED ? DEMO_COORDS : null
+  );
   const [nearestMosque, setNearestMosque] = useState<NearbyMosque | null>(() =>
-    loadCachedMosque()
+    DEMO_SUBUH_ENABLED ? DEMO_MOSQUE : loadCachedMosque()
   );
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -78,6 +97,7 @@ export default function DashboardPage({
   const [summary, setSummary] = useState<SubuhSummary | null>(null);
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [badgesOpen, setBadgesOpen] = useState(false);
   const [ownerOpen, setOwnerOpen] = useState(false);
 
   const [modalAction, setModalAction] = useState<'logout' | 'delete' | null>(null);
@@ -176,7 +196,7 @@ export default function DashboardPage({
   useEffect(() => {
     fetchAttendanceHistory().then(setHistory);
     fetchAttendanceSummary().then(setSummary);
-    void handleAutoDetectLocation();
+    if (!DEMO_SUBUH_ENABLED) void handleAutoDetectLocation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -227,6 +247,12 @@ export default function DashboardPage({
   }, [zone]);
 
   const handleAutoDetectLocation = async () => {
+    if (DEMO_SUBUH_ENABLED) {
+      setUserCoords(DEMO_COORDS);
+      setNearestMosque(DEMO_MOSQUE);
+      setLocationError(null);
+      return;
+    }
     setLocating(true);
     setLocationError(null);
     try {
@@ -346,7 +372,7 @@ export default function DashboardPage({
           userName={user.display_name || user.email}
           lang={lang}
           isLight={isLight}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenBadges={() => setBadgesOpen(true)}
         />
       </main>
 
@@ -369,13 +395,20 @@ export default function DashboardPage({
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         userEmail={user.email}
-        streakDays={currentStreak}
         history={history}
         lang={lang}
         isLight={isLight}
         onClearLocalCache={handleClearLocalCache}
         onExportData={() => void handleExport()}
         onRequestDeleteAccount={() => setModalAction('delete')}
+      />
+
+      <BadgesModal
+        isOpen={badgesOpen}
+        onClose={() => setBadgesOpen(false)}
+        streakDays={currentStreak}
+        lang={lang}
+        isLight={isLight}
       />
 
       <OwnerInspectorModal

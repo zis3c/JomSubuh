@@ -17,7 +17,7 @@ interface RecordsCardProps {
   userName?: string;
   lang: 'ms' | 'en';
   isLight: boolean;
-  onOpenSettings: () => void;
+  onOpenBadges: () => void;
 }
 
 export default function RecordsCard({
@@ -29,7 +29,7 @@ export default function RecordsCard({
   userName,
   lang,
   isLight,
-  onOpenSettings,
+  onOpenBadges,
 }: RecordsCardProps) {
   const challengeTarget = 40;
   const challengeCount = Math.min(challengeTarget, currentStreak);
@@ -43,14 +43,14 @@ export default function RecordsCard({
           </h2>
           {currentBadge ? (
             <button
-              onClick={onOpenSettings}
+              onClick={onOpenBadges}
               className={`px-2 py-0.5 rounded-full border text-[11px] font-bold ${badgeSurfaceClass(currentBadge, isLight)} ${badgeTextClass(currentBadge, isLight)}`}
             >
               Lv.{currentBadge.level} {lang === 'ms' ? currentBadge.nameMs : currentBadge.nameEn}
             </button>
           ) : nextBadge ? (
             <button
-              onClick={onOpenSettings}
+              onClick={onOpenBadges}
               className={`px-2 py-0.5 rounded-full border text-[11px] font-medium ${
                 isLight ? 'bg-slate-50 border-slate-200 text-slate-500' : 'bg-[#090C0B] border-white/10 text-zinc-400'
               }`}

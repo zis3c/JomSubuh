@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import secrets
 import time
 import uuid
@@ -466,6 +467,7 @@ def auth_logout(
 
 
 HANDOFF_TTL_SECONDS = 5 * 60
+HANDOFF_COOLDOWN_SECONDS = 30
 
 
 class HandoffRedeemRequest(BaseModel):
@@ -489,7 +491,32 @@ def create_login_handoff(
     db: Session = Depends(get_db),
 ):
     now = datetime.now(timezone.utc)
+    latest = db.scalar(
+        select(LoginHandoff)
+        .where(LoginHandoff.user_id == current_user.id)
+        .order_by(desc(LoginHandoff.created_at))
+        .limit(1)
+    )
+    if latest is not None:
+        created_at = latest.created_at
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
+        remaining = HANDOFF_COOLDOWN_SECONDS - (now - created_at).total_seconds()
+        if remaining > 0:
+            retry_after = max(1, math.ceil(remaining))
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Please wait {retry_after} seconds before generating another login code.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
     expires_at = now + timedelta(seconds=HANDOFF_TTL_SECONDS)
+    db.execute(
+        delete(LoginHandoff).where(
+            LoginHandoff.user_id == current_user.id,
+            LoginHandoff.used_at.is_(None),
+        )
+    )
     db.execute(
         delete(LoginHandoff).where(
             LoginHandoff.user_id == current_user.id,
@@ -693,6 +720,26 @@ def create_or_get_mosque(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    name = body.name.strip()
+    existing = db.scalar(
+        select(Mosque).where(
+            Mosque.created_by_user_id == current_user.id,
+            Mosque.name == name,
+            Mosque.latitude == body.latitude,
+            Mosque.longitude == body.longitude,
+        )
+    )
+    if existing is not None:
+        return MosqueOut(
+            id=existing.id,
+            name=existing.name,
+            mosque_type=existing.mosque_type,
+            latitude=existing.latitude,
+            longitude=existing.longitude,
+            geofence_radius_m=existing.geofence_radius_m,
+            location_source=existing.location_source,
+        )
+
     registry_status: str | None = None
     registry_checked_at: datetime | None = None
     if settings.require_mosque_registry_verification:
@@ -702,7 +749,7 @@ def create_or_get_mosque(
 
     mosque = Mosque(
         created_by_user_id=current_user.id,
-        name=body.name.strip(),
+        name=name,
         mosque_type=body.mosque_type,
         latitude=body.latitude,
         longitude=body.longitude,

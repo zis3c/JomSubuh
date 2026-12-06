@@ -52,7 +52,10 @@ export default function GoogleSignInButton({
   isLight,
   mode = 'signin',
 }: GoogleSignInButtonProps) {
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+  const clientId =
+    import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN === 'true'
+      ? ''
+      : import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
   const btnRef = useRef<HTMLDivElement | null>(null);
   const onSuccessRef = useRef(onSuccess);
   const langRef = useRef(lang);

@@ -158,7 +158,7 @@ test('settings shows active device sessions and revokes other devices', async ({
   await expect(page.getByRole('heading', { name: /Rekod & Lencana Subuh/i })).toBeVisible();
 
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: /Sesi & Data|Session & Data/i }).click();
+  await page.getByRole('button', { name: /^Sesi$|^Sessions$/i }).click();
   await expect(page.getByText('Safari · iPhone')).toBeVisible();
   await page.getByRole('button', { name: /Tamatkan 1 peranti lain/i }).click();
   await expect(page.getByText('Safari · iPhone')).toHaveCount(0);
@@ -196,16 +196,10 @@ test('settings dialog scrolls inside a fixed dashboard shell on a short screen',
   expect(shell.documentHeight).toBeLessThanOrEqual(shell.viewportHeight);
 
   await page.getByRole('button', { name: 'Settings' }).click();
-  const dialog = page.getByRole('dialog', { name: /Tetapan & Lencana/i });
-  await page.getByRole('button', { name: /Sesi & Data|Session & Data/i }).click();
+  const dialog = page.getByRole('dialog', { name: /Tetapan|Settings/i });
+  await page.getByRole('button', { name: /^Sesi$|^Sessions$/i }).click();
   await expect(dialog.getByText('Safari · iPhone').first()).toBeVisible();
-  await expect
-    .poll(() => dialog.evaluate((panel) => panel.scrollHeight - panel.clientHeight))
-    .toBeGreaterThan(0);
-
-  await dialog.evaluate((panel) => {
-    panel.scrollTop = panel.scrollHeight;
-  });
+  await page.getByRole('button', { name: /^Data$/i }).click();
   const deleteButton = dialog.getByRole('button', { name: /Padam Semua/i });
   await expect(deleteButton).toBeVisible();
   await deleteButton.scrollIntoViewIfNeeded();
@@ -214,7 +208,11 @@ test('settings dialog scrolls inside a fixed dashboard shell on a short screen',
       deleteButton.evaluate((button) => {
         const panel = button.closest('[role="dialog"]')!.getBoundingClientRect();
         const rect = button.getBoundingClientRect();
-        return rect.top >= panel.top - 1 && rect.bottom <= panel.bottom + 1;
+        return (
+          panel.height <= window.innerHeight &&
+          rect.top >= panel.top - 1 &&
+          rect.bottom <= panel.bottom + 1
+        );
       })
     )
     .toBe(true);
@@ -304,5 +302,5 @@ test('dashboard check-in flow captures and verifies a Subuh record', async ({ pa
   await expect(submit).toBeVisible();
   await submit.click();
 
-  await expect(page.getByText('Disahkan', { exact: true })).toBeVisible();
+  await expect(page.getByText('Subuh Disahkan')).toBeVisible();
 });
