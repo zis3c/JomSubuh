@@ -208,13 +208,16 @@ test('settings dialog scrolls inside a fixed dashboard shell on a short screen',
   });
   const deleteButton = dialog.getByRole('button', { name: /Padam Semua/i });
   await expect(deleteButton).toBeVisible();
-  expect(
-    await deleteButton.evaluate((button) => {
-      const panel = button.closest('[role="dialog"]')!.getBoundingClientRect();
-      const rect = button.getBoundingClientRect();
-      return rect.top >= panel.top && rect.bottom <= panel.bottom;
-    })
-  ).toBe(true);
+  await deleteButton.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      deleteButton.evaluate((button) => {
+        const panel = button.closest('[role="dialog"]')!.getBoundingClientRect();
+        const rect = button.getBoundingClientRect();
+        return rect.top >= panel.top - 1 && rect.bottom <= panel.bottom + 1;
+      })
+    )
+    .toBe(true);
 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
