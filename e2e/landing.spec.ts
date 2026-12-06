@@ -34,7 +34,7 @@ test('tutorial section embeds the walkthrough video', async ({ page }) => {
   );
 });
 
-test('iOS PWA shows the Safari handoff code form', async ({ page }) => {
+test('iOS PWA shows Safari browser guidance alert', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window.navigator, 'standalone', {
       configurable: true,
@@ -45,17 +45,9 @@ test('iOS PWA shows the Safari handoff code form', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Log Masuk|Sign In/i }).first().click();
 
-  const dialog = page.getByRole('dialog', {
-    name: /Log masuk melalui Safari|Sign in through Safari/i,
-  });
+  const dialog = page.getByRole('dialog', { name: /Safari/i });
   await expect(dialog).toBeVisible();
-  const codeInput = dialog.getByPlaceholder('12345678');
-  await expect(codeInput).toBeVisible();
-  const submit = dialog.getByRole('button', { name: /Sahkan Kod|Verify Code/i });
-  await expect(submit).toBeDisabled();
-
-  await codeInput.fill('12345678');
-  await expect(submit).toBeEnabled();
+  await expect(dialog).toContainText(/Safari/i);
 });
 
 test('theme toggle switches the landing page palette', async ({ page }) => {
