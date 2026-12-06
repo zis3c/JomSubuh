@@ -56,7 +56,7 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 
 ![JomSubuh tutorial preview](public/videos/jomsubuh-tutorial-preview.gif)
 
-A 36-second walkthrough that opens with why JomSubuh was built, then shows the four-step Subuh check-in flow inside a real browser frame. The walkthrough is in Malay. The full video is in [public/videos/jomsubuh-tutorial.mp4](public/videos/jomsubuh-tutorial.mp4) and is also embedded on the landing page.
+The preview above is an 18-second highlight of the key steps. The full 36-second walkthrough is in [public/videos/jomsubuh-tutorial.mp4](public/videos/jomsubuh-tutorial.mp4) and is also embedded on the landing page. The walkthrough is in Malay.
 
 ## How It Works
 
