@@ -647,6 +647,15 @@ def test_pwa_login_handoff_is_one_time():
     assert invalid.status_code == 400
 
 
+def test_pwa_login_handoff_has_cooldown():
+    headers = login_dev_google("handoffcooldown@example.com")
+    first = client.post("/v1/auth/handoff", headers=headers)
+    assert first.status_code == 200
+    second = client.post("/v1/auth/handoff", headers=headers)
+    assert second.status_code == 429
+    assert int(second.headers["retry-after"]) >= 1
+
+
 def test_pwa_login_handoff_expires():
     from datetime import datetime, timedelta, timezone
 

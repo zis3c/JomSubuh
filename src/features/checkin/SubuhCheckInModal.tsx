@@ -59,6 +59,18 @@ export default function SubuhCheckInModal({
   const [serverRecord, setServerRecord] = useState<AttendanceRecordItem | null>(null);
   const [previewSubmitted, setPreviewSubmitted] = useState(false);
   const [liveNowSec, setLiveNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const [bodyHeight, setBodyHeight] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (!isOpen || !bodyRef.current) return;
+    const el = bodyRef.current;
+    const update = () => setBodyHeight(el.scrollHeight);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isOpen, capturedUrl, cameraError, submitError, serverRecord, previewSubmitted]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -288,7 +300,11 @@ export default function SubuhCheckInModal({
           </button>
         </div>
 
-        <div className="mt-3 space-y-2.5">
+        <div
+          className="transition-[height] duration-300 ease-out overflow-hidden"
+          style={{ height: bodyHeight !== undefined ? `${bodyHeight}px` : 'auto' }}
+        >
+          <div ref={bodyRef} className="pt-3 space-y-2.5">
           <div className="relative h-40 sm:h-44 w-full overflow-hidden rounded-xl border border-white/10 bg-black/70 flex items-center justify-center">
             {capturedUrl ? (
               <>
@@ -408,9 +424,6 @@ export default function SubuhCheckInModal({
                     badge: isLight
                       ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/25'
                       : 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30',
-                    pill: isLight
-                      ? 'bg-emerald-600/10 text-emerald-800 border-emerald-500/20'
-                      : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
                     titleColor: isLight ? 'text-emerald-950' : 'text-emerald-200',
                     subColor: isLight ? 'text-emerald-800/85' : 'text-emerald-300/80',
                     title: lang === 'ms' ? 'Subuh Disahkan' : 'Subuh Verified',
@@ -427,9 +440,6 @@ export default function SubuhCheckInModal({
                     badge: isLight
                       ? 'bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/25'
                       : 'bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30',
-                    pill: isLight
-                      ? 'bg-amber-600/10 text-amber-800 border-amber-500/20'
-                      : 'bg-amber-500/15 text-amber-300 border-amber-500/30',
                     titleColor: isLight ? 'text-amber-950' : 'text-amber-200',
                     subColor: isLight ? 'text-amber-800/90' : 'text-amber-300/85',
                     title: lang === 'ms' ? 'Menunggu Semakan' : 'Pending Review',
@@ -446,9 +456,6 @@ export default function SubuhCheckInModal({
                     badge: isLight
                       ? 'bg-rose-500/15 text-rose-700 ring-1 ring-rose-500/25'
                       : 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/30',
-                    pill: isLight
-                      ? 'bg-rose-600/10 text-rose-800 border-rose-500/20'
-                      : 'bg-rose-500/15 text-rose-300 border-rose-500/30',
                     titleColor: isLight ? 'text-rose-950' : 'text-rose-200',
                     subColor: isLight ? 'text-rose-800/90' : 'text-rose-300/85',
                     title: lang === 'ms' ? 'Rekod Tidak Sah' : 'Check-In Rejected',
@@ -460,7 +467,7 @@ export default function SubuhCheckInModal({
               return (
                 <div
                   role="status"
-                  className={`rounded-2xl border p-3.5 shadow-sm flex items-start gap-3 transition-all ${tone.card}`}
+                  className={`rounded-2xl border px-3.5 py-3 shadow-sm flex items-center gap-3 animate-fade-in ${tone.card}`}
                 >
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${tone.badge}`}
@@ -473,18 +480,11 @@ export default function SubuhCheckInModal({
                       <XCircle className="w-5 h-5" />
                     )}
                   </div>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className={`text-xs sm:text-sm font-extrabold tracking-tight ${tone.titleColor}`}>
-                        {tone.title}
-                      </p>
-                      <span
-                        className={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider shrink-0 ${tone.pill}`}
-                      >
-                        {statusLabel(serverRecord.status, lang)}
-                      </span>
-                    </div>
-                    <p className={`text-[11px] leading-relaxed font-medium ${tone.subColor}`}>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className={`text-xs sm:text-sm font-extrabold tracking-tight leading-snug ${tone.titleColor}`}>
+                      {tone.title}
+                    </p>
+                    <p className={`text-[11px] leading-snug font-medium ${tone.subColor}`}>
                       {tone.detail}
                     </p>
                   </div>
@@ -512,9 +512,10 @@ export default function SubuhCheckInModal({
           <div className="flex items-center gap-2 pt-1">
             {!capturedUrl ? (
               <button
+                key="capture"
                 onClick={handleCapture}
                 disabled={Boolean(cameraError)}
-                className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition-all hover:bg-emerald-400 disabled:opacity-40"
+                className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition-colors hover:bg-emerald-400 disabled:opacity-40"
               >
                 <Camera className="w-3.5 h-3.5" />
                 <span>{lang === 'ms' ? 'Tangkap Bukti Subuh' : 'Capture Subuh Photo'}</span>
@@ -536,10 +537,11 @@ export default function SubuhCheckInModal({
                   <RefreshCw className="w-4 h-4" />
                 </button>
                 <button
+                  key="submit"
                   type="button"
                   onClick={() => void handleSubmit()}
                   disabled={submitting || Boolean(serverRecord) || previewSubmitted}
-                  className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition-all hover:bg-emerald-400 disabled:opacity-70"
+                  className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition-colors hover:bg-emerald-400 disabled:opacity-70"
                 >
                   {submitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -563,6 +565,7 @@ export default function SubuhCheckInModal({
               </>
             )}
           </div>
+        </div>
         </div>
       </div>
     </div>

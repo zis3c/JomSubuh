@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Award, Clock, Copy, Download, LogOut, RotateCcw, Search, ShieldCheck, Smartphone, Trash2, X } from 'lucide-react';
+import { Clock, Copy, Database, Download, KeyRound, LogOut, RotateCcw, Search, Smartphone, Trash2, X } from 'lucide-react';
 import { useModalTransition } from '@/utils/useModalTransition';
 import {
   createPwaHandoffCode,
@@ -10,17 +10,11 @@ import {
   type DeviceSessionItem,
 } from '@/services/apiClient';
 import { attendanceReason, statusLabel } from '@/features/attendance/attendanceLabels';
-import {
-  STREAK_BADGES,
-  badgeSurfaceClass,
-  badgeTextClass,
-} from '@/features/dashboard/streakBadges';
 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   userEmail: string;
-  streakDays: number;
   history: AttendanceRecordItem[];
   lang: 'ms' | 'en';
   isLight: boolean;
@@ -56,7 +50,6 @@ export default function SettingsModal({
   isOpen,
   onClose,
   userEmail,
-  streakDays,
   history,
   lang,
   isLight,
@@ -64,7 +57,7 @@ export default function SettingsModal({
   onExportData,
   onRequestDeleteAccount,
 }: SettingsModalProps) {
-  const [tab, setTab] = useState<'badges' | 'logs' | 'data'>('badges');
+  const [tab, setTab] = useState<'sessions' | 'data' | 'logs'>('sessions');
   const [logSearch, setLogSearch] = useState('');
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [cacheCleared, setCacheCleared] = useState(false);
@@ -75,6 +68,7 @@ export default function SettingsModal({
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [handoffError, setHandoffError] = useState<string | null>(null);
   const [handoffCopied, setHandoffCopied] = useState(false);
+  const [handoffCooldown, setHandoffCooldown] = useState(0);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [contentHeight, setContentHeight] = useState<number | undefined>(undefined);
 
@@ -90,7 +84,7 @@ export default function SettingsModal({
   }, [history, logSearch, lang]);
 
   useEffect(() => {
-    if (!isOpen || tab !== 'data') return;
+    if (!isOpen || tab !== 'sessions') return;
     let active = true;
     setLoadingSessions(true);
     fetchDeviceSessions().then((rows) => {
@@ -103,6 +97,16 @@ export default function SettingsModal({
       active = false;
     };
   }, [isOpen, tab]);
+
+  useEffect(() => {
+    if (isOpen) setTab('sessions');
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (handoffCooldown <= 0) return;
+    const timer = window.setTimeout(() => setHandoffCooldown((s) => s - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [handoffCooldown]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -140,6 +144,7 @@ export default function SettingsModal({
     try {
       const result = await createPwaHandoffCode();
       setHandoffCode({ code: result.code, expiresAt: result.expires_at });
+      setHandoffCooldown(30);
     } catch (err) {
       setHandoffError(
         err instanceof Error
@@ -230,7 +235,7 @@ export default function SettingsModal({
         {/* Header */}
         <div className="flex items-center justify-between">
           <h3 id="settings-title" className="text-sm font-bold tracking-tight">
-            {lang === 'ms' ? 'Tetapan & Lencana' : 'Settings & Badges'}
+            {lang === 'ms' ? 'Tetapan' : 'Settings'}
           </h3>
           <button
             onClick={onClose}
@@ -251,17 +256,31 @@ export default function SettingsModal({
         >
           <button
             type="button"
-            onClick={() => setTab('badges')}
+            onClick={() => setTab('sessions')}
             className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
-              tab === 'badges'
+              tab === 'sessions'
                 ? isLight
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'bg-[#1A211F] text-emerald-400'
                 : 'opacity-65 hover:opacity-100'
             }`}
           >
-            <Award className="w-3.5 h-3.5 shrink-0" />
-            <span>{lang === 'ms' ? 'Lencana' : 'Badges'}</span>
+            <Smartphone className="w-3.5 h-3.5 shrink-0" />
+            <span>{lang === 'ms' ? 'Sesi' : 'Sessions'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('data')}
+            className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+              tab === 'data'
+                ? isLight
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'bg-[#1A211F] text-emerald-400'
+                : 'opacity-65 hover:opacity-100'
+            }`}
+          >
+            <Database className="w-3.5 h-3.5 shrink-0" />
+            <span>{lang === 'ms' ? 'Data' : 'Data'}</span>
           </button>
           <button
             type="button"
@@ -277,20 +296,6 @@ export default function SettingsModal({
             <Clock className="w-3.5 h-3.5 shrink-0" />
             <span>{lang === 'ms' ? 'Log Rekod' : 'Record Log'}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setTab('data')}
-            className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
-              tab === 'data'
-                ? isLight
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'bg-[#1A211F] text-emerald-400'
-                : 'opacity-65 hover:opacity-100'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-            <span>{lang === 'ms' ? 'Sesi & Data' : 'Session & Data'}</span>
-          </button>
         </div>
 
         {/* Smooth Dynamic Height Wrapper */}
@@ -300,58 +305,7 @@ export default function SettingsModal({
           style={{ height: contentHeight !== undefined ? `${contentHeight}px` : 'auto' }}
         >
           <div ref={contentRef}>
-            {tab === 'badges' ? (
-              <div
-                data-lenis-prevent
-                className="custom-scroll max-h-64 overflow-y-auto overscroll-contain touch-pan-y space-y-1.5 pr-2 pb-4 [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)]"
-              >
-                {STREAK_BADGES.map((badge) => {
-                  const unlocked = streakDays >= badge.minDays;
-                  return (
-                    <div
-                      key={badge.level}
-                      className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-3 text-xs ${
-                        unlocked
-                          ? `${badgeSurfaceClass(badge, isLight)} ${badgeTextClass(
-                              badge,
-                              isLight
-                            )}`
-                          : isLight
-                          ? 'bg-slate-50 border-slate-200 text-slate-400'
-                          : 'bg-[#090C0B] border-white/10 text-zinc-500'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
-                            unlocked
-                              ? `${badgeSurfaceClass(badge, isLight)} ${badgeTextClass(
-                                  badge,
-                                  isLight
-                                )}`
-                              : isLight
-                              ? 'bg-white border-slate-200'
-                              : 'bg-white/[0.04] border-white/10'
-                          }`}
-                        >
-                          Lv.{badge.level}
-                        </span>
-                        <span
-                          className={`font-bold truncate ${
-                            unlocked ? badgeTextClass(badge, isLight) : ''
-                          }`}
-                        >
-                          {lang === 'ms' ? badge.nameMs : badge.nameEn}
-                        </span>
-                      </div>
-                      <span className="text-[11px] tabular-nums opacity-75 shrink-0">
-                        {badge.minDays} {lang === 'ms' ? 'hari' : 'days'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : tab === 'logs' ? (
+            {tab === 'logs' ? (
               <div className="space-y-2">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -492,141 +446,189 @@ export default function SettingsModal({
                   )}
                 </div>
               </div>
-            ) : (
-              <div className="space-y-2.5">
-                {/* Active Device & Website Session Info */}
-                <div
-                  className={`rounded-xl border p-3 space-y-2 text-[11px] ${
-                    isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 font-bold">
-                      <Smartphone className="w-3.5 h-3.5 text-emerald-500" />
-                      {lang === 'ms' ? 'Sesi Peranti Aktif' : 'Active Device Sessions'}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-semibold text-[10px] tabular-nums">
+            ) : tab === 'sessions' ? (
+              <div className="space-y-4">
+                {/* Group 1: Active Device Sessions */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between px-0.5">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold tracking-tight">
+                        {lang === 'ms' ? 'Sesi Peranti Aktif' : 'Active Sessions'}
+                      </p>
+                      <p className="text-[10px] opacity-55 truncate">
+                        {userEmail} · {siteHost}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold tabular-nums shrink-0 ${
+                        isLight
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                          : 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/20'
+                      }`}
+                    >
                       {loadingSessions ? '...' : `${sessions.length || 1} ${lang === 'ms' ? 'Aktif' : 'Active'}`}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between opacity-75">
-                    <span>{lang === 'ms' ? 'Akaun' : 'Account'}</span>
-                    <span className="font-medium truncate max-w-[190px]">{userEmail}</span>
-                  </div>
-                  <div className="flex items-center justify-between opacity-75">
-                    <span>{lang === 'ms' ? 'Laman Web' : 'Website'}</span>
-                    <span className="font-medium">{siteHost}</span>
-                  </div>
-
                   <div
-                    data-lenis-prevent
-                    className="custom-scroll pt-1.5 border-t border-white/10 space-y-1.5 max-h-[155px] overflow-y-auto overscroll-contain touch-pan-y pr-2"
+                    className={`rounded-xl border overflow-hidden ${
+                      isLight ? 'bg-slate-50/70 border-slate-200' : 'bg-[#090C0B] border-white/10'
+                    }`}
                   >
-                    {sessions.length > 0 ? (
-                      sessions.map((sess) => (
-                        <div
-                          key={sess.id}
-                          className={`rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 ${
-                            sess.is_current
-                              ? isLight
-                                ? 'bg-emerald-50/70 border-emerald-200'
-                                : 'bg-emerald-500/10 border-emerald-500/25'
-                              : isLight
-                              ? 'bg-white border-slate-200'
-                              : 'bg-[#111615] border-white/10'
+                    <div
+                      data-lenis-prevent
+                      className={`custom-scroll max-h-[168px] overflow-y-auto overscroll-contain touch-pan-y divide-y ${
+                        isLight ? 'divide-slate-200/80' : 'divide-white/[0.06]'
+                      }`}
+                    >
+                      {sessions.length > 0 ? (
+                        sessions.map((sess) => (
+                          <div
+                            key={sess.id}
+                            className={`px-3 py-2.5 flex items-center justify-between gap-2.5 text-[11px] ${
+                              sess.is_current
+                                ? isLight
+                                  ? 'bg-emerald-50/50'
+                                  : 'bg-emerald-500/[0.06]'
+                                : ''
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`w-2 h-2 rounded-full shrink-0 ${
+                                  sess.is_current
+                                    ? 'bg-emerald-500 ring-4 ring-emerald-500/15'
+                                    : isLight
+                                    ? 'bg-slate-300'
+                                    : 'bg-white/20'
+                                }`}
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-semibold truncate">{sess.device_label}</span>
+                                  {sess.is_current && (
+                                    <span
+                                      className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold shrink-0 ${
+                                        isLight
+                                          ? 'bg-emerald-100 text-emerald-800'
+                                          : 'bg-emerald-500/15 text-emerald-400'
+                                      }`}
+                                    >
+                                      {lang === 'ms' ? 'Peranti ini' : 'This device'}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[10px] opacity-55">
+                                  {lang === 'ms' ? 'Aktif' : 'Last active'} {formatLastSeen(sess.last_seen_at)}
+                                </p>
+                              </div>
+                            </div>
+                            {!sess.is_current && (
+                              <button
+                                type="button"
+                                onClick={() => void handleRevokeSession(sess.id)}
+                                disabled={revokingId === sess.id}
+                                title={lang === 'ms' ? 'Log keluar peranti ini' : 'Sign out this device'}
+                                className={`h-7 px-2.5 rounded-lg text-[10px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
+                                  isLight
+                                    ? 'text-slate-600 hover:bg-rose-50 hover:text-rose-600'
+                                    : 'text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400'
+                                }`}
+                              >
+                                <LogOut className="w-3 h-3" />
+                                <span>{revokingId === sess.id ? '...' : lang === 'ms' ? 'Keluar' : 'Revoke'}</span>
+                              </button>
+                            )}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="px-3 py-2.5 flex items-center justify-between text-[11px] opacity-75">
+                          <span className="flex items-center gap-2">
+                            <Smartphone className="w-3.5 h-3.5 text-emerald-500" />
+                            {lang === 'ms' ? 'Peranti' : 'Device'}
+                          </span>
+                          <span className="font-medium">{deviceSummary}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {otherSessionsCount > 0 && (
+                      <div
+                        className={`border-t ${
+                          isLight ? 'border-slate-200/80' : 'border-white/[0.06]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => void handleRevokeOtherSessions()}
+                          disabled={revokingId === 'all-others'}
+                          className={`w-full h-9 px-3 text-[11px] font-semibold transition-colors ${
+                            isLight
+                              ? 'text-amber-700 hover:bg-amber-50'
+                              : 'text-amber-400 hover:bg-amber-500/10'
                           }`}
                         >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-semibold truncate">{sess.device_label}</span>
-                              {sess.is_current && (
-                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-500 text-[9px] font-bold shrink-0">
-                                  {lang === 'ms' ? 'Peranti ini' : 'This device'}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-[10px] opacity-60">
-                              {lang === 'ms' ? 'Aktif' : 'Last active'} {formatLastSeen(sess.last_seen_at)}
-                            </p>
-                          </div>
-                          {!sess.is_current && (
-                            <button
-                              type="button"
-                              onClick={() => void handleRevokeSession(sess.id)}
-                              disabled={revokingId === sess.id}
-                              title={lang === 'ms' ? 'Log keluar peranti ini' : 'Sign out this device'}
-                              className={`h-7 px-2 rounded-md border text-[10px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
-                                isLight
-                                  ? 'border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200'
-                                  : 'border-white/10 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30'
-                              }`}
-                            >
-                              <LogOut className="w-3 h-3" />
-                              <span>{revokingId === sess.id ? '...' : lang === 'ms' ? 'Keluar' : 'Revoke'}</span>
-                            </button>
-                          )}
-                        </div>
-                      ))
-                    ) : (
-                      <div className="flex items-center justify-between opacity-75">
-                        <span>{lang === 'ms' ? 'Peranti' : 'Device'}</span>
-                        <span className="font-medium">{deviceSummary}</span>
+                          {revokingId === 'all-others'
+                            ? '...'
+                            : lang === 'ms'
+                            ? `Tamatkan ${otherSessionsCount} peranti lain`
+                            : `Sign out ${otherSessionsCount} other device${otherSessionsCount > 1 ? 's' : ''}`}
+                        </button>
                       </div>
                     )}
                   </div>
-
-                  {otherSessionsCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => void handleRevokeOtherSessions()}
-                      disabled={revokingId === 'all-others'}
-                      className={`w-full h-8 rounded-lg border text-[11px] font-semibold transition-colors ${
-                        isLight
-                          ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                          : 'border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
-                      }`}
-                    >
-                      {revokingId === 'all-others'
-                        ? '...'
-                        : lang === 'ms'
-                        ? `Tamatkan ${otherSessionsCount} peranti lain`
-                        : `Sign out ${otherSessionsCount} other device${otherSessionsCount > 1 ? 's' : ''}`}
-                    </button>
-                  )}
                 </div>
 
+                {/* Group 2: Compact PWA Handoff Code */}
                 <div
-                  className={`rounded-xl border p-3 space-y-2 text-[11px] ${
-                    isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
+                  className={`rounded-xl border px-3 py-2.5 space-y-2 ${
+                    isLight ? 'bg-slate-50/70 border-slate-200' : 'bg-[#090C0B] border-white/10'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 font-bold">
-                      <Smartphone className="w-3.5 h-3.5 text-emerald-500" />
-                      {lang === 'ms' ? 'Kod Log Masuk PWA' : 'PWA Sign-In Code'}
-                    </span>
+                  <div className="flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                          isLight
+                            ? 'bg-emerald-50 text-emerald-600'
+                            : 'bg-emerald-500/12 text-emerald-400'
+                        }`}
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold leading-tight">
+                          {lang === 'ms' ? 'Kod Log Masuk PWA' : 'PWA Sign-In Code'}
+                        </p>
+                        <p className="text-[10px] opacity-55 truncate">
+                          {lang === 'ms'
+                            ? 'Kod 5 minit untuk log masuk iOS PWA'
+                            : '5-minute code for iOS PWA sign-in'}
+                        </p>
+                      </div>
+                    </div>
                     <button
                       type="button"
                       onClick={() => void handleCreateHandoff()}
-                      disabled={handoffBusy}
-                      className={`h-7 px-2 rounded-md border text-[10px] font-semibold transition-colors ${
+                      disabled={handoffBusy || handoffCooldown > 0}
+                      className={`h-7 px-2.5 rounded-lg border text-[10px] font-semibold shrink-0 transition-colors disabled:opacity-55 disabled:cursor-not-allowed tabular-nums ${
                         isLight
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          ? 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50'
                           : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
                       }`}
                     >
-                      {handoffBusy ? '...' : lang === 'ms' ? 'Jana Kod' : 'Generate'}
+                      {handoffBusy
+                        ? '...'
+                        : handoffCooldown > 0
+                        ? `${handoffCooldown}s`
+                        : lang === 'ms'
+                        ? 'Jana Kod'
+                        : 'Generate'}
                     </button>
                   </div>
-                  <p className="text-[10px] leading-relaxed opacity-65">
-                    {lang === 'ms'
-                      ? 'Untuk PWA iOS yang menyekat Google Sign-In. Jana kod di Safari, kemudian masukkan kod dalam PWA. Sah selama 5 minit.'
-                      : 'For iOS PWA where Google Sign-In is blocked. Generate this code in Safari, then enter it in the PWA. Valid for 5 minutes.'}
-                  </p>
                   {handoffCode && (
                     <div
-                      className={`rounded-lg border p-2 flex items-center justify-between gap-2 ${
+                      className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 ${
                         isLight
                           ? 'bg-white border-slate-200'
                           : 'bg-[#111615] border-white/10'
@@ -638,10 +640,10 @@ export default function SettingsModal({
                       <button
                         type="button"
                         onClick={() => void handleCopyHandoff()}
-                        className={`h-7 px-2 rounded-md border text-[10px] font-semibold inline-flex items-center gap-1 shrink-0 ${
+                        className={`h-7 px-2.5 rounded-md border text-[10px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
                           isLight
                             ? 'border-slate-200 hover:bg-slate-50'
-                            : 'border-white/10 hover:bg-white/[0.05]'
+                            : 'border-white/10 hover:bg-white/[0.06]'
                         }`}
                       >
                         <Copy className="w-3 h-3" />
@@ -659,57 +661,86 @@ export default function SettingsModal({
                     <p className="text-[10px] font-semibold text-amber-500">{handoffError}</p>
                   )}
                 </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Group 1: Local Cache & Export */}
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold tracking-tight px-0.5">
+                    {lang === 'ms' ? 'Storan & Eksport' : 'Storage & Export'}
+                  </p>
+                  <div
+                    className={`rounded-xl border overflow-hidden divide-y ${
+                      isLight
+                        ? 'bg-slate-50/70 border-slate-200 divide-slate-200/80'
+                        : 'bg-[#090C0B] border-white/10 divide-white/[0.06]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={handleClearCache}
+                      className={`w-full h-10 px-3 flex items-center gap-2.5 text-xs font-medium transition-colors text-left ${
+                        isLight ? 'hover:bg-slate-100/80' : 'hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      <span className="truncate">
+                        {cacheCleared
+                          ? lang === 'ms'
+                            ? 'Cache & kuki lokasi dibersihkan!'
+                            : 'Local cache cleared!'
+                          : lang === 'ms'
+                          ? 'Kosongkan Cache & Kuki Lokasi'
+                          : 'Clear Local Cache & Cookies'}
+                      </span>
+                    </button>
 
-                <button
-                  onClick={handleClearCache}
-                  className={`w-full h-9 px-3.5 rounded-lg border flex items-center gap-2.5 text-xs font-medium transition-colors ${
-                    isLight
-                      ? 'border-slate-200 hover:bg-slate-50'
-                      : 'border-white/10 hover:bg-white/[0.05]'
-                  }`}
-                >
-                  <RotateCcw className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <span>
-                    {cacheCleared
-                      ? lang === 'ms'
-                        ? 'Cache & kuki lokasi dibersihkan!'
-                        : 'Local cache cleared!'
-                      : lang === 'ms'
-                      ? 'Kosongkan Cache & Kuki Lokasi'
-                      : 'Clear Local Cache & Cookies'}
-                  </span>
-                </button>
+                    <button
+                      type="button"
+                      onClick={onExportData}
+                      className={`w-full h-10 px-3 flex items-center gap-2.5 text-xs font-medium transition-colors text-left ${
+                        isLight ? 'hover:bg-slate-100/80' : 'hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      <Download className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      <span className="truncate">
+                        {lang === 'ms' ? 'Muat Turun Rekod Saya (JSON)' : 'Export My Records (JSON)'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
 
-                <button
-                  onClick={onExportData}
-                  className={`w-full h-9 px-3.5 rounded-lg border flex items-center gap-2.5 text-xs font-medium transition-colors ${
-                    isLight
-                      ? 'border-slate-200 hover:bg-slate-50'
-                      : 'border-white/10 hover:bg-white/[0.05]'
-                  }`}
-                >
-                  <Download className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <span>
-                    {lang === 'ms' ? 'Muat Turun Rekod Saya (JSON)' : 'Export My Records (JSON)'}
-                  </span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    onClose();
-                    onRequestDeleteAccount();
-                  }}
-                  className={`w-full h-9 px-3.5 rounded-lg border flex items-center gap-2.5 text-xs font-semibold text-rose-400 transition-colors ${
-                    isLight
-                      ? 'border-rose-200 hover:bg-rose-50'
-                      : 'border-rose-500/20 hover:bg-rose-500/10'
-                  }`}
-                >
-                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    {lang === 'ms' ? 'Padam Semua Rekod & Akaun' : 'Reset & Delete Account'}
-                  </span>
-                </button>
+                {/* Group 2: Danger Zone */}
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold tracking-tight text-rose-500/90 px-0.5">
+                    {lang === 'ms' ? 'Akaun' : 'Account'}
+                  </p>
+                  <div
+                    className={`rounded-xl border overflow-hidden ${
+                      isLight
+                        ? 'bg-rose-50/40 border-rose-200/80'
+                        : 'bg-rose-500/[0.04] border-rose-500/20'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onRequestDeleteAccount();
+                      }}
+                      className={`w-full h-10 px-3 flex items-center gap-2.5 text-xs font-semibold transition-colors text-left ${
+                        isLight
+                          ? 'text-rose-600 hover:bg-rose-50'
+                          : 'text-rose-400 hover:bg-rose-500/10'
+                      }`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
+                        {lang === 'ms' ? 'Padam Semua Rekod & Akaun' : 'Reset & Delete Account'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
           </div>

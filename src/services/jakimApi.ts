@@ -6,6 +6,11 @@ export interface JakimPrayerDay {
 }
 
 export const SUBUH_CHECKIN_GRACE_SECONDS = 15 * 60;
+const DEMO_SUBUH_WINDOW =
+  import.meta.env.DEV &&
+  import.meta.env.MODE !== 'test' &&
+  import.meta.env.VITE_DEMO_SUBUH_WINDOW === '1';
+const DEMO_WINDOW_KEY = 'jomsubuh_demo_subuh_start';
 
 export function computeLiveSubuhCountdown(
   info: Pick<SubuhWindowInfo, 'subuhTimestamp' | 'checkInCloseTimestamp'>,
@@ -103,6 +108,7 @@ function formatDiff(seconds: number): string {
 }
 
 export async function detectJakimZoneByCoords(lat: number, lng: number): Promise<string | null> {
+  if (DEMO_SUBUH_WINDOW) return 'WLY01';
   try {
     const res = await fetch(`https://api.waktusolat.app/zones/${lat}/${lng}`);
     if (!res.ok) return null;
@@ -113,7 +119,49 @@ export async function detectJakimZoneByCoords(lat: number, lng: number): Promise
   }
 }
 
+function buildDemoSubuhWindow(zoneCode: string): SubuhWindowInfo {
+  const zoneName = MALAYSIA_ZONES.find((z) => z.code === zoneCode)?.name ?? zoneCode;
+  const nowSec = Math.floor(Date.now() / 1000);
+  let start = 0;
+  try {
+    start = Number(sessionStorage.getItem(DEMO_WINDOW_KEY) ?? 0);
+  } catch {
+    // Ignore storage errors
+  }
+  if (!start || nowSec > start + SUBUH_CHECKIN_GRACE_SECONDS) {
+    start = nowSec;
+    try {
+      sessionStorage.setItem(DEMO_WINDOW_KEY, String(start));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  const closeSec = start + SUBUH_CHECKIN_GRACE_SECONDS;
+  const syurukSec = start + 75 * 60;
+  const status: SubuhWindowInfo['status'] =
+    nowSec < start ? 'before_subuh' : nowSec <= closeSec ? 'in_window' : 'after_syuruk';
+  return {
+    zone: zoneCode,
+    zoneName,
+    hijriDate: 'Demo 15 minit',
+    subuhTime: formatUnixTime(start),
+    syurukTime: formatUnixTime(syurukSec),
+    checkInCloseTime: formatUnixTime(closeSec),
+    subuhTimestamp: start,
+    syurukTimestamp: syurukSec,
+    checkInCloseTimestamp: closeSec,
+    status,
+    countdownText:
+      status === 'in_window'
+        ? `Demo: ${formatDiff(closeSec - nowSec)} lagi untuk Rekod Subuh`
+        : 'Demo window tamat',
+    source: 'jakim-live',
+  };
+}
+
 export async function fetchJakimSubuhWindow(zoneCode = 'WLY01'): Promise<SubuhWindowInfo> {
+  if (DEMO_SUBUH_WINDOW) return buildDemoSubuhWindow(zoneCode);
+
   const zoneMeta = MALAYSIA_ZONES.find((z) => z.code === zoneCode);
   const zoneName = zoneMeta?.name ?? zoneCode;
 

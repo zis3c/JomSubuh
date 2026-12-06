@@ -112,10 +112,16 @@ export default defineConfig(({ mode }) => {
   define: {
     __APP_VERSION__: JSON.stringify(resolveAppVersion()),
   },
+  optimizeDeps: {
+    entries: ['index.html'],
+  },
   server: {
     host: true,
     port: 5173,
     strictPort: true,
+    watch: {
+      ignored: ['**/video/**', '**/backend/**', '**/dist/**', '**/test-results/**'],
+    },
   },
   plugins: [
     react(),

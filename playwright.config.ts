@@ -39,6 +39,7 @@ export default defineConfig({
     env: {
       VITE_GOOGLE_CLIENT_ID: 'test-client-id',
       VITE_API_BASE_URL: 'http://localhost:8000',
+      VITE_DEMO_SUBUH_WINDOW: '0',
     },
   },
 });
