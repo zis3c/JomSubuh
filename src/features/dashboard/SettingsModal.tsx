@@ -204,6 +204,7 @@ export default function SettingsModal({
 
   return (
     <div
+      data-lenis-prevent
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
     >
@@ -295,7 +296,7 @@ export default function SettingsModal({
             {tab === 'badges' ? (
               <div
                 data-lenis-prevent
-                className="custom-scroll max-h-64 overflow-y-auto overscroll-contain space-y-1.5 pr-1 pb-4 [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)]"
+                className="custom-scroll max-h-64 overflow-y-auto overscroll-contain touch-pan-y space-y-1.5 pr-2 pb-4 [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)]"
               >
                 {STREAK_BADGES.map((badge) => {
                   const unlocked = streakDays >= badge.minDays;
@@ -375,7 +376,7 @@ export default function SettingsModal({
 
                 <div
                   data-lenis-prevent
-                  className={`custom-scroll overflow-y-auto overscroll-contain space-y-1.5 pr-1 pb-4 transition-[max-height] duration-300 ease-out [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)] ${
+                  className={`custom-scroll overflow-y-auto overscroll-contain touch-pan-y space-y-1.5 pr-2 pb-4 transition-[max-height] duration-300 ease-out [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)] ${
                     selectedLogId ? 'max-h-80' : 'max-h-56'
                   }`}
                 >
@@ -511,7 +512,10 @@ export default function SettingsModal({
                     <span className="font-medium">{siteHost}</span>
                   </div>
 
-                  <div className="pt-1 border-t border-white/10 space-y-1.5 max-h-[150px] overflow-y-auto pr-0.5">
+                  <div
+                    data-lenis-prevent
+                    className="custom-scroll pt-1.5 border-t border-white/10 space-y-1.5 max-h-[155px] overflow-y-auto overscroll-contain touch-pan-y pr-2"
+                  >
                     {sessions.length > 0 ? (
                       sessions.map((sess) => (
                         <div
