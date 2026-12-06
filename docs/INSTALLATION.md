@@ -102,7 +102,9 @@ Run migrations on every deploy:
 backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
 ```
 
-A fresh production database needs the migration before the API starts. The app intentionally skips `create_all` when `ENVIRONMENT=production`.
+A fresh production database needs the migration before the API starts. The current head is `0004_user_sessions`. The app intentionally skips `create_all` when `ENVIRONMENT=production`.
+
+Deploy behind Caddy or another reverse proxy with `TRUST_PROXY_HEADERS=true` and keep the API port bound to loopback. Otherwise every client shares one rate-limit bucket.
 
 ## Tests
 

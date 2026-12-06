@@ -35,6 +35,8 @@ export default function LandingHeader({
 }: LandingHeaderProps) {
   const mutedText = mutedTextClass(isLight);
   const iconBtnClass = iconButtonClass(isLight);
+  const fullName = user?.display_name?.trim() || user?.email || '';
+  const mobileName = fullName.split(/\s+/)[0];
 
   return (
     <header
@@ -52,7 +54,7 @@ export default function LandingHeader({
           className="flex items-center gap-2 justify-self-start"
         >
           <img src="/icon.svg" alt="JomSubuh" className="w-6 h-6 rounded-md shrink-0" />
-          <span className="font-bold text-sm tracking-tight">
+          <span className="hidden sm:inline font-bold text-sm tracking-tight">
             Jom<span className="text-emerald-500">Subuh</span>
           </span>
         </a>
@@ -92,18 +94,19 @@ export default function LandingHeader({
           {user ? (
             <button
               onClick={onOpenDashboard}
-              title={lang === 'ms' ? 'Buka dashboard' : 'Open dashboard'}
-              className={`h-8 px-2 sm:px-2.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition-colors inline-flex items-center gap-1.5 max-w-[125px] sm:max-w-none ${iconBtnClass}`}
+              title={fullName}
+              className={`h-8 px-2 sm:px-2.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition-colors inline-flex items-center gap-1.5 max-w-[110px] sm:max-w-[220px] ${iconBtnClass}`}
             >
               {user.avatar_url && (
                 <img
                   src={user.avatar_url}
                   alt={user.display_name || 'Profile'}
                   referrerPolicy="no-referrer"
-                  className="w-4 h-4 rounded-sm object-cover shrink-0"
+                  className="w-5 h-5 rounded-full object-cover shrink-0"
                 />
               )}
-              <span className="truncate">{user.display_name || user.email}</span>
+              <span className="truncate sm:hidden">{mobileName}</span>
+              <span className="hidden truncate sm:inline">{fullName}</span>
             </button>
           ) : (
             <GoogleSignInButton

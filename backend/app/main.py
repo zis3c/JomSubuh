@@ -1,4 +1,4 @@
-import asyncio
+﻿import asyncio
 import hashlib
 import hmac
 import json
@@ -201,7 +201,6 @@ def log_audit(
     )
 
 
-# ---------- Schemas ----------
 
 
 class GoogleAuthRequest(BaseModel):
@@ -296,7 +295,6 @@ class AttendanceRecordOut(BaseModel):
     checks: list[VerificationCheckOut]
 
 
-# ---------- Health ----------
 
 
 @app.get("/health")
@@ -353,7 +351,6 @@ def report_client_error(body: ClientErrorReport, request: Request):
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# ---------- Auth (Google SSO only) ----------
 
 
 @app.post(
@@ -678,7 +675,6 @@ def revoke_other_sessions(
     return {"ok": True, "revoked_count": revoked_count}
 
 
-# ---------- Mosques ----------
 
 
 @app.post(
@@ -750,7 +746,6 @@ def list_my_mosques(
     ]
 
 
-# ---------- Capture Sessions (One-Time Challenge Nonce) ----------
 
 
 @app.post(
@@ -791,7 +786,6 @@ def create_capture_session(
     )
 
 
-# ---------- Attendance Submission & History ----------
 
 
 def _format_attendance(record: AttendanceRecord) -> AttendanceRecordOut:
@@ -893,7 +887,6 @@ async def check_in_attendance(
 ):
     now = datetime.now(timezone.utc)
 
-    # 1. Validate capture session ownership, expiry, and single-use nonce
     cap = db.get(CaptureSession, session_id)
     if cap is None or cap.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Capture session not found.")
@@ -945,14 +938,15 @@ async def check_in_attendance(
     if mosque is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mosque not found.")
 
-    # 2. Read & validate image bytes on server (bounded to avoid memory exhaustion)
+    # Bound the upload before decoding to avoid memory exhaustion.
     raw_bytes = await image.read(settings.max_upload_bytes + 1)
     if len(raw_bytes) > settings.max_upload_bytes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid image upload: FILE_TOO_LARGE",
         )
-    image_check, server_sha = validate_image_bytes(
+    image_check, server_sha = await run_in_threadpool(
+        validate_image_bytes,
         raw_bytes,
         settings.max_upload_bytes,
         settings.max_image_pixels,
@@ -963,7 +957,6 @@ async def check_in_attendance(
             detail=f"Invalid image upload: {image_check.reason_code}",
         )
 
-    # 3. Exact & perceptual duplicate checks
     existing_dup = db.scalar(
         select(AttendanceRecord.id).where(AttendanceRecord.server_sha256 == server_sha).limit(1)
     )
@@ -973,7 +966,7 @@ async def check_in_attendance(
         else CheckOutcome("duplicate_hash", "pass", None, {"duplicate": False})
     )
 
-    ahash = compute_ahash_hex(raw_bytes)
+    ahash = await run_in_threadpool(compute_ahash_hex, raw_bytes)
     similar_found = False
     if ahash and not existing_dup:
         recent_hashes = db.scalars(
@@ -1000,7 +993,6 @@ async def check_in_attendance(
         else CheckOutcome("perceptual_similarity", "pass", None, {"similar": False})
     )
 
-    # 4. Geofence, Subuh window, and OSM mosque registry checks (run network checks concurrently)
     geo_check = evaluate_geofence(
         user_lat=latitude,
         user_lon=longitude,
@@ -1065,11 +1057,11 @@ async def check_in_attendance(
     evidence_ext = {"PNG": "png", "WEBP": "webp"}.get(evidence_format, "jpg")
     evidence_mime = {"png": "image/png", "webp": "image/webp"}.get(evidence_ext, "image/jpeg")
 
-    # 5. Zero-retention privacy: verify in RAM and discard raw photo unless store_raw_evidence is enabled
+    # Zero-retention: discard raw bytes unless explicitly enabled.
     attendance_id = new_uuid()
     if settings.store_raw_evidence:
         object_key = make_evidence_key(current_user.id, attendance_id, ext=evidence_ext)
-        storage.save_bytes(object_key, raw_bytes, content_type=evidence_mime)
+        await run_in_threadpool(storage.save_bytes, object_key, raw_bytes, evidence_mime)
     else:
         object_key = f"ephemeral://{server_sha[:16]}"
 
@@ -1194,7 +1186,6 @@ def get_attendance_image(
     return Response(content=data, media_type=media_type)
 
 
-# ---------- Privacy Controls: Data Export & Account Deletion (FR-01) ----------
 
 
 @app.get("/v1/account/export")
@@ -1237,9 +1228,14 @@ def delete_my_account(
             storage.delete_object(rec.object_key)
         db.delete(rec)
 
+    db.execute(delete(LoginHandoff).where(LoginHandoff.user_id == current_user.id))
     db.execute(delete(CaptureSession).where(CaptureSession.user_id == current_user.id))
     db.execute(delete(UserSession).where(UserSession.user_id == current_user.id))
-    db.execute(delete(Mosque).where(Mosque.created_by_user_id == current_user.id))
+    db.execute(
+        update(Mosque)
+        .where(Mosque.created_by_user_id == current_user.id)
+        .values(created_by_user_id=None)
+    )
     log_audit(db, None, "user", current_user.id, "account_deleted_by_user")
     db.delete(current_user)
     db.commit()
@@ -1247,7 +1243,6 @@ def delete_my_account(
     return {"deleted": True}
 
 
-# ---------- Owner System Inspector (Owner-Only, Privacy-Safe) ----------
 
 
 class OwnerReviewRequest(BaseModel):

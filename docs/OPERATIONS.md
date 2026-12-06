@@ -69,11 +69,15 @@ Production uses PostgreSQL and Alembic. The app skips `create_all` in production
 backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
 ```
 
-The current head is `0003_login_handoff`. It adds the one-time iOS PWA login handoff table. Run the migration before deploying the matching frontend and backend. Without it, iOS Home Screen users cannot use the Safari handoff code.
+The current head is `0004_user_sessions`. It adds the per-device session table and the one-time iOS PWA handoff table. Run the migration before deploying the matching frontend and backend. Without it, sessions and the Safari handoff code do not work on a fresh database.
 
 Back up the database before a migration. Test data-changing migrations on a staging copy.
 
 ## Backups
+
+The production VPS runs `/opt/jomsubuh-backend/backup_db.sh` daily at 03:15 through cron. It writes `pg_dump` archives to `/opt/jomsubuh-backend/backups`, keeps 14 days, and never stores passwords in the archive.
+
+For local development:
 
 ```powershell
 powershell -File scripts\backup.ps1 -OutDir D:\backups\jomsubuh
@@ -84,7 +88,9 @@ powershell -File scripts\backup.ps1 -OutDir D:\backups\jomsubuh
 - Local evidence is zipped when present.
 - Backups older than 30 days are removed.
 
-Restore SQLite by stopping the API and replacing `jomsubuh.db`. Restore PostgreSQL with `pg_restore` against the production database.
+Restore SQLite by stopping the API and replacing `jomsubuh.db`. Restore PostgreSQL with `pg_restore` against the production database. Test a restore before relying on the backup.
+
+When `TRUST_PROXY_HEADERS=true`, keep the API port bound to `127.0.0.1` and let Caddy or Cloudflare overwrite the client IP headers. Never expose `8000` directly.
 
 ## Logs and monitoring
 

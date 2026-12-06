@@ -156,14 +156,40 @@ def test_full_verified_subuh_flow_and_replay_protection():
 
 
 def test_account_export_and_deletion():
+    from app.database import SessionLocal
+    from app.models import LoginHandoff, Mosque
+
     headers = login_dev_google("zainab@example.com")
     exp = client.get("/v1/account/export", headers=headers)
     assert exp.status_code == 200
+    user_id = exp.json()["user"]["id"]
     assert exp.json()["user"]["email"] == "zainab@example.com"
+
+    mosque = client.post(
+        "/v1/mosques",
+        headers=headers,
+        json={
+            "name": "Masjid Sebelum Padam",
+            "mosque_type": "masjid",
+            "latitude": 3.1390,
+            "longitude": 101.6869,
+        },
+    )
+    assert mosque.status_code == 200
+    mosque_id = mosque.json()["id"]
+
+    handoff = client.post("/v1/auth/handoff", headers=headers)
+    assert handoff.status_code == 200
 
     deleted = client.delete("/v1/account", headers=headers)
     assert deleted.status_code == 200
     assert deleted.json()["deleted"] is True
+
+    with SessionLocal() as db:
+        retained = db.get(Mosque, mosque_id)
+        assert retained is not None
+        assert retained.created_by_user_id is None
+        assert db.query(LoginHandoff).filter(LoginHandoff.user_id == user_id).count() == 0
 
     # Old token must no longer authenticate
     me_after = client.get("/v1/auth/me", headers=headers)
