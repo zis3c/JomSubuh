@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, CheckCircle2, Loader2, MapPin, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import { Camera, CheckCircle2, Clock, Loader2, MapPin, RefreshCw, ShieldCheck, X, XCircle } from 'lucide-react';
+import { useModalTransition } from '@/utils/useModalTransition';
 import type { NearbyMosque, UserCoordinates } from '@/services/mosqueFinder';
 import { calculateDistanceMeters, getCurrentLocation } from '@/services/mosqueFinder';
 import type { SubuhWindowInfo } from '@/services/jakimApi';
@@ -143,7 +144,9 @@ export default function SubuhCheckInModal({
     return () => window.removeEventListener('keydown', handleKey);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  const { shouldRender, isVisible } = useModalTransition(isOpen);
+
+  if (!shouldRender) return null;
 
   const accent = isLight ? 'text-emerald-700' : 'text-emerald-400';
 
@@ -241,14 +244,18 @@ export default function SubuhCheckInModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm transition-opacity duration-200 ease-out ${
+        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={lang === 'ms' ? 'Tangkapan bukti Subuh' : 'Subuh evidence capture'}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`relative w-full max-w-md rounded-2xl border p-4 sm:p-5 shadow-2xl ${
+        className={`relative w-full max-w-md rounded-2xl border p-4 sm:p-5 shadow-2xl transition-all duration-200 ease-out ${
+          isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-2'
+        } ${
           isLight
             ? 'bg-white border-slate-200 text-slate-900'
             : 'bg-[#111615] border-white/15 text-zinc-100'
@@ -268,9 +275,14 @@ export default function SubuhCheckInModal({
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
+            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+              isLight
+                ? 'border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                : 'border-white/10 text-zinc-300 hover:bg-white/10 hover:text-white'
+            }`}
           >
             <X className="w-4 h-4" />
           </button>
@@ -317,7 +329,6 @@ export default function SubuhCheckInModal({
                 .toLocaleTimeString('en-US', {
                   hour: '2-digit',
                   minute: '2-digit',
-                  second: '2-digit',
                   hour12: true,
                 })
                 .toLowerCase();
@@ -342,26 +353,28 @@ export default function SubuhCheckInModal({
                     <span className="opacity-75">
                       {lang === 'ms' ? 'Masa Sekarang' : 'Current Time'}
                     </span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold tabular-nums">{liveTimeStr}</span>
-                      {remainingMmSs && (
-                        <span
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold tabular-nums text-[10px] ${
-                            urgent
-                              ? 'bg-amber-500/20 text-amber-400'
-                              : 'bg-emerald-500/15 text-emerald-400'
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full animate-pulse ${
-                              urgent ? 'bg-amber-400' : 'bg-emerald-400'
-                            }`}
-                          />
-                          {lang === 'ms' ? `Baki ${remainingMmSs}` : `${remainingMmSs} left`}
-                        </span>
-                      )}
-                    </div>
+                    <span className="font-bold tabular-nums">{liveTimeStr}</span>
                   </div>
+                  {remainingMmSs && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="opacity-75">
+                        {lang === 'ms' ? 'Baki Tempoh' : 'Time Remaining'}
+                      </span>
+                      <span
+                        className={`font-bold tabular-nums ${
+                          urgent
+                            ? isLight
+                              ? 'text-amber-700'
+                              : 'text-amber-400'
+                            : isLight
+                            ? 'text-emerald-700'
+                            : 'text-emerald-400'
+                        }`}
+                      >
+                        {remainingMmSs}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-2 opacity-80">
                     <span>{lang === 'ms' ? 'Tempoh Rekod Subuh' : 'Subuh Record Window'}</span>
                     <span className="font-semibold tabular-nums">
@@ -386,37 +399,95 @@ export default function SubuhCheckInModal({
           {serverRecord ? (
             (() => {
               const isVerified = serverRecord.status === 'verified';
+              const isPending = serverRecord.status === 'pending_review';
+              const tone = isVerified
+                ? {
+                    card: isLight
+                      ? 'border-emerald-200 bg-emerald-50/90'
+                      : 'border-emerald-500/35 bg-emerald-500/10',
+                    badge: isLight
+                      ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/25'
+                      : 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30',
+                    pill: isLight
+                      ? 'bg-emerald-600/10 text-emerald-800 border-emerald-500/20'
+                      : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                    titleColor: isLight ? 'text-emerald-950' : 'text-emerald-200',
+                    subColor: isLight ? 'text-emerald-800/85' : 'text-emerald-300/80',
+                    title: lang === 'ms' ? 'Subuh Disahkan' : 'Subuh Verified',
+                    detail:
+                      lang === 'ms'
+                        ? 'Rekod dan streak anda telah dikemas kini.'
+                        : 'Your attendance record and streak are updated.',
+                  }
+                : isPending
+                ? {
+                    card: isLight
+                      ? 'border-amber-200 bg-amber-50/90'
+                      : 'border-amber-500/35 bg-amber-500/10',
+                    badge: isLight
+                      ? 'bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/25'
+                      : 'bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30',
+                    pill: isLight
+                      ? 'bg-amber-600/10 text-amber-800 border-amber-500/20'
+                      : 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                    titleColor: isLight ? 'text-amber-950' : 'text-amber-200',
+                    subColor: isLight ? 'text-amber-800/90' : 'text-amber-300/85',
+                    title: lang === 'ms' ? 'Menunggu Semakan' : 'Pending Review',
+                    detail:
+                      attendanceReason(serverRecord.reason_summary, lang) ||
+                      (lang === 'ms'
+                        ? 'Bukti diterima untuk semakan pengesahan.'
+                        : 'Evidence received for verification review.'),
+                  }
+                : {
+                    card: isLight
+                      ? 'border-rose-200 bg-rose-50/90'
+                      : 'border-rose-500/35 bg-rose-500/10',
+                    badge: isLight
+                      ? 'bg-rose-500/15 text-rose-700 ring-1 ring-rose-500/25'
+                      : 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/30',
+                    pill: isLight
+                      ? 'bg-rose-600/10 text-rose-800 border-rose-500/20'
+                      : 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+                    titleColor: isLight ? 'text-rose-950' : 'text-rose-200',
+                    subColor: isLight ? 'text-rose-800/90' : 'text-rose-300/85',
+                    title: lang === 'ms' ? 'Rekod Tidak Sah' : 'Check-In Rejected',
+                    detail:
+                      attendanceReason(serverRecord.reason_summary, lang) ||
+                      statusLabel(serverRecord.status, lang),
+                  };
+
               return (
                 <div
-                  className={`rounded-xl border px-3 py-2.5 flex items-start gap-2.5 text-xs ${
-                    isVerified
-                      ? 'border-emerald-500/30 bg-emerald-500/10'
-                      : 'border-red-500/30 bg-red-500/10'
-                  }`}
+                  role="status"
+                  className={`rounded-2xl border p-3.5 shadow-sm flex items-start gap-3 transition-all ${tone.card}`}
                 >
-                  {isVerified ? (
-                    <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${accent}`} />
-                  ) : (
-                    <span className="w-4 h-4 rounded-full bg-red-500/20 text-red-500 inline-flex items-center justify-center shrink-0 mt-0.5">
-                      <X className="w-3 h-3" />
-                    </span>
-                  )}
-                  <p
-                    className={`font-semibold text-xs leading-relaxed ${
-                      isVerified
-                        ? isLight
-                          ? 'text-emerald-800'
-                          : 'text-emerald-300'
-                        : isLight
-                        ? 'text-red-700'
-                        : 'text-red-300'
-                    }`}
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${tone.badge}`}
                   >
-                    {isVerified
-                      ? statusLabel(serverRecord.status, lang)
-                      : attendanceReason(serverRecord.reason_summary, lang) ||
-                        statusLabel(serverRecord.status, lang)}
-                  </p>
+                    {isVerified ? (
+                      <CheckCircle2 className="w-5 h-5" />
+                    ) : isPending ? (
+                      <Clock className="w-5 h-5" />
+                    ) : (
+                      <XCircle className="w-5 h-5" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className={`text-xs sm:text-sm font-extrabold tracking-tight ${tone.titleColor}`}>
+                        {tone.title}
+                      </p>
+                      <span
+                        className={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider shrink-0 ${tone.pill}`}
+                      >
+                        {statusLabel(serverRecord.status, lang)}
+                      </span>
+                    </div>
+                    <p className={`text-[11px] leading-relaxed font-medium ${tone.subColor}`}>
+                      {tone.detail}
+                    </p>
+                  </div>
                 </div>
               );
             })()
