@@ -35,17 +35,6 @@ export default function SubuhOverviewCard({
   const isInsideSubuhWindow = (liveSubuh?.status ?? subuhWindow?.status) === 'in_window';
   const canCheckIn = isWithinStrictRadius && isInsideSubuhWindow;
 
-  const remainingWindowSec =
-    isInsideSubuhWindow && subuhWindow && liveNowSec !== undefined
-      ? Math.max(0, subuhWindow.checkInCloseTimestamp - liveNowSec)
-      : null;
-  const remainingMmSs =
-    remainingWindowSec !== null
-      ? `${String(Math.floor(remainingWindowSec / 60)).padStart(2, '0')}:${String(
-          remainingWindowSec % 60
-        ).padStart(2, '0')}`
-      : null;
-
   const todayGlobalDate = new Date().toLocaleDateString('en-GB', {
     day: '2-digit',
     month: '2-digit',
@@ -76,7 +65,11 @@ export default function SubuhOverviewCard({
             Syuruk {loadingJakim ? '--:--' : subuhWindow?.syurukTime}
           </span>
         </div>
-        <p className="text-xs font-semibold text-emerald-500 tabular-nums">
+        <p
+          className={`text-xs font-semibold tabular-nums ${
+            isLight ? 'text-emerald-700' : 'text-emerald-400'
+          }`}
+        >
           {loadingJakim ? '...' : liveSubuh?.countdownText ?? subuhWindow?.countdownText}
         </p>
       </div>
@@ -85,7 +78,7 @@ export default function SubuhOverviewCard({
         {nearestMosque ? (
           <div
             title={nearestMosque.name}
-            className={`h-9 rounded-lg border px-3 flex items-center gap-2 sm:max-w-[210px] ${
+            className={`h-9 rounded-lg border px-3 flex items-center gap-1 sm:max-w-[210px] ${
               isLight
                 ? 'bg-slate-50 border-slate-200'
                 : 'bg-[#090C0B] border-white/10'
@@ -150,12 +143,6 @@ export default function SubuhOverviewCard({
               ? `Radius ${STRICT_ATTENDANCE_RADIUS_M}m`
               : `${STRICT_ATTENDANCE_RADIUS_M}m Limit`}
           </span>
-          {canCheckIn && remainingMmSs && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-zinc-950/15 text-[11px] font-extrabold tabular-nums">
-              <span className="w-1.5 h-1.5 rounded-full bg-zinc-950 animate-pulse" />
-              {remainingMmSs}
-            </span>
-          )}
         </button>
       </div>
     </div>

@@ -97,6 +97,8 @@ export default function ProfileMenu({
           setProfileFeedback(null);
           setProfileOpen((p) => !p);
         }}
+        aria-label={lang === 'ms' ? 'Menu profil' : 'Profile menu'}
+        aria-expanded={profileOpen}
         className={`h-8 w-8 p-0 justify-center overflow-hidden sm:h-8 sm:w-auto sm:pl-1.5 sm:pr-2.5 sm:justify-start flex items-center gap-2 rounded-full border-0 sm:border transition-colors shrink-0 ${iconBtnClass}`}
       >
         {user.avatar_url ? (
@@ -212,7 +214,7 @@ export default function ProfileMenu({
           </button>
 
           <div
-            className={`sm:hidden pt-2.5 border-t grid grid-cols-4 gap-1.5 ${
+            className={`pt-2.5 border-t grid grid-cols-4 gap-1.5 ${
               isLight ? 'border-slate-200' : 'border-white/10'
             }`}
           >

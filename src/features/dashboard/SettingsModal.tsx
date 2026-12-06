@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Award, Clock, Copy, Download, LogOut, RotateCcw, Search, ShieldCheck, Smartphone, Trash2, X } from 'lucide-react';
+import { useModalTransition } from '@/utils/useModalTransition';
 import {
   createPwaHandoffCode,
   fetchDeviceSessions,
@@ -13,7 +14,6 @@ import {
   STREAK_BADGES,
   badgeSurfaceClass,
   badgeTextClass,
-  getBadgeProgress,
 } from '@/features/dashboard/streakBadges';
 
 interface SettingsModalProps {
@@ -105,6 +105,15 @@ export default function SettingsModal({
   }, [isOpen, tab]);
 
   useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
     if (!isOpen || !contentRef.current) return;
     const el = contentRef.current;
     const update = () => setContentHeight(el.scrollHeight);
@@ -114,7 +123,9 @@ export default function SettingsModal({
     return () => ro.disconnect();
   }, [isOpen, tab, cacheCleared, logSearch, filteredHistory.length, selectedLogId, sessions.length, loadingSessions]);
 
-  if (!isOpen) return null;
+  const { shouldRender, isVisible } = useModalTransition(isOpen);
+
+  if (!shouldRender) return null;
 
   const handleClearCache = () => {
     onClearLocalCache();
@@ -196,12 +207,21 @@ export default function SettingsModal({
 
   return (
     <div
+      data-lenis-prevent
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm transition-opacity duration-200 ease-out ${
+        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      }`}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4 ${
+        className={`w-full max-w-md max-h-[calc(100svh-2rem)] overflow-y-auto overscroll-contain custom-scroll rounded-2xl border p-5 shadow-2xl space-y-4 transition-all duration-200 ease-out ${
+          isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-2'
+        } ${
           isLight
             ? 'bg-white border-slate-200 text-slate-900'
             : 'bg-[#111615] border-white/15 text-zinc-100'
@@ -209,7 +229,7 @@ export default function SettingsModal({
       >
         {/* Header */}
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold tracking-tight">
+          <h3 id="settings-title" className="text-sm font-bold tracking-tight">
             {lang === 'ms' ? 'Tetapan & Lencana' : 'Settings & Badges'}
           </h3>
           <button
@@ -283,11 +303,10 @@ export default function SettingsModal({
             {tab === 'badges' ? (
               <div
                 data-lenis-prevent
-                className="custom-scroll max-h-64 overflow-y-auto overscroll-contain space-y-1.5 pr-1 pb-4 [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)]"
+                className="custom-scroll max-h-64 overflow-y-auto overscroll-contain touch-pan-y space-y-1.5 pr-2 pb-4 [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)]"
               >
                 {STREAK_BADGES.map((badge) => {
                   const unlocked = streakDays >= badge.minDays;
-                  const isCurrent = getBadgeProgress(streakDays).current?.level === badge.level;
                   return (
                     <div
                       key={badge.level}
@@ -313,7 +332,7 @@ export default function SettingsModal({
                               : isLight
                               ? 'bg-white border-slate-200'
                               : 'bg-white/[0.04] border-white/10'
-                          } ${isCurrent ? 'ring-1 ring-current' : ''}`}
+                          }`}
                         >
                           Lv.{badge.level}
                         </span>
@@ -364,7 +383,7 @@ export default function SettingsModal({
 
                 <div
                   data-lenis-prevent
-                  className={`custom-scroll overflow-y-auto overscroll-contain space-y-1.5 pr-1 pb-4 transition-[max-height] duration-300 ease-out [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)] ${
+                  className={`custom-scroll overflow-y-auto overscroll-contain touch-pan-y space-y-1.5 pr-2 pb-4 transition-[max-height] duration-300 ease-out [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)] ${
                     selectedLogId ? 'max-h-80' : 'max-h-56'
                   }`}
                 >
@@ -500,7 +519,10 @@ export default function SettingsModal({
                     <span className="font-medium">{siteHost}</span>
                   </div>
 
-                  <div className="pt-1 border-t border-white/10 space-y-1.5 max-h-[150px] overflow-y-auto pr-0.5">
+                  <div
+                    data-lenis-prevent
+                    className="custom-scroll pt-1.5 border-t border-white/10 space-y-1.5 max-h-[155px] overflow-y-auto overscroll-contain touch-pan-y pr-2"
+                  >
                     {sessions.length > 0 ? (
                       sessions.map((sess) => (
                         <div
