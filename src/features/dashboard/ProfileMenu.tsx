@@ -97,17 +97,17 @@ export default function ProfileMenu({
           setProfileFeedback(null);
           setProfileOpen((p) => !p);
         }}
-        className={`h-7 w-7 p-0 justify-center sm:h-8 sm:w-auto sm:pl-1.5 sm:pr-2.5 sm:justify-start flex items-center gap-2 rounded-full border transition-colors shrink-0 ${iconBtnClass}`}
+        className={`h-8 w-8 p-0 justify-center overflow-hidden sm:h-8 sm:w-auto sm:pl-1.5 sm:pr-2.5 sm:justify-start flex items-center gap-2 rounded-full border-0 sm:border transition-colors shrink-0 ${iconBtnClass}`}
       >
         {user.avatar_url ? (
           <img
             src={user.avatar_url}
             alt={user.display_name || 'Profile'}
             referrerPolicy="no-referrer"
-            className="w-5 h-5 rounded-full object-cover shrink-0"
+            className="h-full w-full rounded-full object-cover shrink-0 sm:h-5 sm:w-5"
           />
         ) : (
-          <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-500 text-[10px] font-bold flex items-center justify-center shrink-0">
+          <span className="h-full w-full rounded-full bg-emerald-500/20 text-emerald-500 text-[10px] font-bold flex items-center justify-center shrink-0 sm:h-5 sm:w-5">
             {initials}
           </span>
         )}

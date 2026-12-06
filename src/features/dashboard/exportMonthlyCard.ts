@@ -1,4 +1,4 @@
-import type { StreakBadgeTier } from '@/features/dashboard/streakBadges';
+﻿import type { StreakBadgeTier } from '@/features/dashboard/streakBadges';
 
 interface ExportMonthlyCardParams {
   year: number;
@@ -35,11 +35,9 @@ export async function exportMonthlySubuhCard({
   if (!ctx) return;
   ctx.scale(exportScale, exportScale);
 
-  // Background
   ctx.fillStyle = '#090C0B';
   ctx.fillRect(0, 0, width, height);
 
-  // Outer card
   ctx.fillStyle = '#111615';
   roundRect(ctx, 36, 36, width - 72, height - 72, 24);
   ctx.fill();
@@ -47,7 +45,6 @@ export async function exportMonthlySubuhCard({
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Brand + Month
   ctx.fillStyle = '#10B981';
   ctx.font = '700 20px "Plus Jakarta Sans", Inter, sans-serif';
   ctx.fillText('JomSubuh', 72, 92);
@@ -60,7 +57,6 @@ export async function exportMonthlySubuhCard({
   ctx.font = '500 16px "Plus Jakarta Sans", Inter, sans-serif';
   ctx.fillText(displayName, 72, 168);
 
-  // Top right stats pills
   drawStatBox(
     ctx,
     width - 372,
@@ -82,7 +78,6 @@ export async function exportMonthlySubuhCard({
     '#F4F4F5'
   );
 
-  // Visual Day Grid (privacy-safe object view)
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const verifiedSet = new Set(verifiedDays);
 
@@ -117,7 +112,6 @@ export async function exportMonthlySubuhCard({
     ctx.fillText(String(d), x + cellSize / 2, y + cellSize / 2 + 1);
   }
 
-  // Footer
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#10B981';
