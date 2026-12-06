@@ -133,8 +133,18 @@ async function mockBackend(page: Page, options: { outsideWindow?: boolean } = {}
   });
 }
 
-test('settings generates a PWA handoff code', async ({ page }) => {
+test('settings shows active device sessions and revokes other devices', async ({ page }) => {
   await mockBackend(page);
+  const now = new Date().toISOString();
+  await page.route('**/v1/auth/sessions', (route) => {
+    if (route.request().method() === 'DELETE') {
+      return json(route, { ok: true, revoked_count: 1 });
+    }
+    return json(route, [
+      { id: 's1', device_label: 'Chrome · Windows', is_current: true, created_at: now, last_seen_at: now, expires_at: now },
+      { id: 's2', device_label: 'Safari · iPhone', is_current: false, created_at: now, last_seen_at: now, expires_at: now },
+    ]);
+  });
   await page.addInitScript(
     (cachedUser) => {
       localStorage.setItem('jomsubuh_cached_user', JSON.stringify(cachedUser));
@@ -148,9 +158,66 @@ test('settings generates a PWA handoff code', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Rekod & Lencana Subuh/i })).toBeVisible();
 
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.getByRole('button', { name: /Jana Kod|Generate/i }).click();
-  await expect(page.getByText('24681357')).toBeVisible();
+  await page.getByRole('button', { name: /Sesi & Data|Session & Data/i }).click();
+  await expect(page.getByText('Safari · iPhone')).toBeVisible();
+  await page.getByRole('button', { name: /Tamatkan 1 peranti lain/i }).click();
+  await expect(page.getByText('Safari · iPhone')).toHaveCount(0);
+});
+
+test('settings dialog scrolls inside a fixed dashboard shell on a short screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 568 });
+  await mockBackend(page);
+  const now = new Date().toISOString();
+  await page.route('**/v1/auth/sessions', (route) =>
+    json(route, [
+      { id: 's1', device_label: 'Safari · iPhone', is_current: true, created_at: now, last_seen_at: now, expires_at: now },
+      { id: 's2', device_label: 'Safari · iPhone', is_current: false, created_at: now, last_seen_at: now, expires_at: now },
+      { id: 's3', device_label: 'Safari · iPhone', is_current: false, created_at: now, last_seen_at: now, expires_at: now },
+    ])
+  );
+  await page.addInitScript(
+    (cachedUser) => {
+      localStorage.setItem('jomsubuh_cached_user', JSON.stringify(cachedUser));
+      localStorage.setItem('jomsubuh_active_view', 'dashboard');
+      localStorage.setItem('jomsubuh_last_zone', 'WLY01');
+    },
+    user
+  );
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Rekod & Lencana Subuh/i })).toBeVisible();
+
+  const shell = await page.evaluate(() => ({
+    scrollY: window.scrollY,
+    documentHeight: document.documentElement.scrollHeight,
+    viewportHeight: window.innerHeight,
+  }));
+  expect(shell.scrollY).toBe(0);
+  expect(shell.documentHeight).toBeLessThanOrEqual(shell.viewportHeight);
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const dialog = page.getByRole('dialog', { name: /Tetapan & Lencana/i });
+  await page.getByRole('button', { name: /Sesi & Data|Session & Data/i }).click();
+  await expect(dialog.getByText('Safari · iPhone').first()).toBeVisible();
+  await expect
+    .poll(() => dialog.evaluate((panel) => panel.scrollHeight - panel.clientHeight))
+    .toBeGreaterThan(0);
+
+  await dialog.evaluate((panel) => {
+    panel.scrollTop = panel.scrollHeight;
+  });
+  const deleteButton = dialog.getByRole('button', { name: /Padam Semua/i });
+  await expect(deleteButton).toBeVisible();
+  expect(
+    await deleteButton.evaluate((button) => {
+      const panel = button.closest('[role="dialog"]')!.getBoundingClientRect();
+      const rect = button.getBoundingClientRect();
+      return rect.top >= panel.top && rect.bottom <= panel.bottom;
+    })
+  ).toBe(true);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 });
 
 test('check-in stays disabled outside the Subuh window', async ({ page }) => {
@@ -234,5 +301,5 @@ test('dashboard check-in flow captures and verifies a Subuh record', async ({ pa
   await expect(submit).toBeVisible();
   await submit.click();
 
-  await expect(page.getByText('Disahkan')).toBeVisible();
+  await expect(page.getByText('Disahkan', { exact: true })).toBeVisible();
 });
