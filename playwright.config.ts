@@ -35,5 +35,9 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
+    env: {
+      VITE_GOOGLE_CLIENT_ID: 'test-client-id',
+      VITE_API_BASE_URL: 'http://localhost:8000',
+    },
   },
 });
