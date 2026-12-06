@@ -37,10 +37,10 @@ export default function TutorialSection({ lang, isLight }: TutorialSectionProps)
             controls
             playsInline
             preload="none"
-            poster="/videos/jomsubuh-tutorial-poster.jpg"
+            poster="/videos/jomsubuh-tutorial-poster.jpg?v=20261206b"
             aria-label={copy.tutorialTitle}
           >
-            <source src="/videos/jomsubuh-tutorial.mp4" type="video/mp4" />
+            <source src="/videos/jomsubuh-tutorial.mp4?v=20261206b" type="video/mp4" />
             {lang === 'ms'
               ? 'Pelayar anda tidak menyokong video ini.'
               : 'Your browser does not support this video.'}
