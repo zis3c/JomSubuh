@@ -162,7 +162,7 @@ export default function App() {
 
   if (user && view === 'dashboard') {
     return (
-      <>
+      <div className="fixed inset-0 flex flex-col overflow-hidden overscroll-none">
         {offlineBanner}
         <Suspense fallback={null}>
           <DashboardPage
@@ -179,7 +179,7 @@ export default function App() {
             }}
           />
         </Suspense>
-      </>
+      </div>
     );
   }
 
