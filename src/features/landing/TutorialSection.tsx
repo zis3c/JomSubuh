@@ -28,7 +28,10 @@ export default function TutorialSection({ lang, isLight }: TutorialSectionProps)
           <p className={`text-xs sm:text-sm leading-relaxed ${mutedText}`}>{copy.tutorialDesc}</p>
         </div>
 
-        <div className={`overflow-hidden rounded-2xl border ${cardClass(isLight)}`}>
+        {/* 20rem reserves header + section padding + heading; keeps the 16:9 video inside one viewport */}
+        <div
+          className={`mx-auto w-full overflow-hidden rounded-2xl border ${cardClass(isLight)} max-w-[min(56rem,max(20rem,calc((100svh-20rem)*16/9)))]`}
+        >
           <video
             className="w-full aspect-video bg-black"
             controls

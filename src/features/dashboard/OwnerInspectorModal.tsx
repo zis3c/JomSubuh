@@ -198,8 +198,8 @@ export default function OwnerInspectorModal({
               </h2>
               <p className="text-[11px] opacity-60">
                 {lang === 'ms'
-                  ? 'Statistik dan status sistem tanpa simpanan foto peribadi'
-                  : 'System stats and status with zero photo retention'}
+                  ? 'Statistik sistem tanpa simpanan foto'
+                  : 'System stats, zero photo retention'}
               </p>
             </div>
           </div>

@@ -382,6 +382,37 @@ export async function fetchOwnerOverview(): Promise<OwnerOverview> {
   return (await res.json()) as OwnerOverview;
 }
 
+export async function createPwaHandoffCode(): Promise<{
+  code: string;
+  expires_at: string;
+}> {
+  const res = await apiFetch('/v1/auth/handoff', {
+    method: 'POST',
+    headers: authHeaders(),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Gagal menjana kod PWA.' }));
+    throw new Error(err.detail || 'Gagal menjana kod PWA.');
+  }
+  return (await res.json()) as { code: string; expires_at: string };
+}
+
+export async function redeemPwaHandoffCode(code: string): Promise<AuthUser> {
+  const res = await apiFetch('/v1/auth/handoff/redeem', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Kod PWA tidak sah.' }));
+    throw new Error(err.detail || 'Kod PWA tidak sah.');
+  }
+  const data = (await res.json()) as { access_token: string; user: AuthUser };
+  setStoredToken(null);
+  memoryToken = data.access_token;
+  return data.user;
+}
+
 export async function reviewOwnerRecord(
   recordId: string,
   action: 'approve' | 'reject'

@@ -92,6 +92,7 @@ export default function LandingHeader({
           {user ? (
             <button
               onClick={onOpenDashboard}
+              title={lang === 'ms' ? 'Buka dashboard' : 'Open dashboard'}
               className={`h-8 px-2 sm:px-2.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition-colors inline-flex items-center gap-1.5 max-w-[125px] sm:max-w-none ${iconBtnClass}`}
             >
               {user.avatar_url && (
@@ -102,7 +103,7 @@ export default function LandingHeader({
                   className="w-4 h-4 rounded-sm object-cover shrink-0"
                 />
               )}
-              <span className="truncate">Dashboard</span>
+              <span className="truncate">{user.display_name || user.email}</span>
             </button>
           ) : (
             <GoogleSignInButton

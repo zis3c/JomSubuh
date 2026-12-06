@@ -18,6 +18,8 @@ JWTs contain `sub`, `email`, `ver` (token version), `jti` (device session), `iat
 | Endpoint | Limit |
 | :--- | :--- |
 | `POST /v1/auth/google` | 20 requests per minute per IP |
+| `POST /v1/auth/handoff` | 5 requests per minute per IP |
+| `POST /v1/auth/handoff/redeem` | 10 requests per minute per IP |
 | `POST /v1/mosques` | 20 requests per minute per IP |
 | `POST /v1/capture-sessions` | 20 requests per minute per IP |
 | `POST /v1/attendance/finalise` | 15 requests per minute per IP |
@@ -68,6 +70,24 @@ Returns the current `UserOut`. If the request used a Bearer token, the response 
 ### `POST /v1/auth/logout`
 
 Revokes the current device session and clears the cookie. Legacy tokens without a device session increment the token version, revoking all old tokens for that user.
+
+### iOS PWA handoff
+
+iOS Home Screen web apps block Google Identity Services. A signed-in Safari session can hand a one-time code to the installed PWA.
+
+- `POST /v1/auth/handoff` (authenticated) generates an 8-digit code valid for five minutes:
+
+  ```json
+  { "code": "12345678", "expires_at": "2026-12-06T08:05:00+00:00" }
+  ```
+
+- `POST /v1/auth/handoff/redeem` (no auth) consumes the code and creates a normal device session and `HttpOnly` cookie:
+
+  ```json
+  { "code": "12345678" }
+  ```
+
+  The response is the same `AuthResponse` shape as `POST /v1/auth/google`. Each code can be redeemed once. Invalid, expired, or reused codes return `400`.
 
 ### Sessions
 

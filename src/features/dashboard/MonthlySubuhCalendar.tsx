@@ -140,7 +140,7 @@ export default function MonthlySubuhCalendar({
                 const key = `${monthPrefix}${String(d).padStart(2, '0')}`;
                 if (statusByDate.get(key) === 'verified') verifiedDays.push(d);
               }
-              exportMonthlySubuhCard({
+              void exportMonthlySubuhCard({
                 year: viewYear,
                 monthIndex: viewMonth,
                 monthLabel: monthTitle,
