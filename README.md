@@ -7,12 +7,13 @@
 ![PWA](https://img.shields.io/badge/PWA-Ready-orange?logo=pwa&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 <p align="center">
   <img src="./public/icon.svg" alt="JomSubuh" width="96" />
 </p>
 
-JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **any surau or mosque chosen by the user**. Prayer times come from JAKIM, nearby mosques are discovered through OpenStreetMap, and attendance evidence is verified by a FastAPI backend.
+JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **any surau or mosque chosen by the user**. Prayer times come from JAKIM, nearby mosques are discovered through OpenStreetMap, and attendance evidence is verified by a FastAPI backend. The project is open source under the MIT License.
 
 > [!IMPORTANT]
 > JomSubuh is an independent project. It is not an official JAKIM app, not an official portal of any mosque, and is not endorsed by any university. Prayer times come from the JAKIM API and mosque data comes from OpenStreetMap.
@@ -56,6 +57,13 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 ![JomSubuh tutorial preview](public/videos/jomsubuh-tutorial-preview.gif)
 
 A 36-second walkthrough that opens with why JomSubuh was built, then shows the four-step Subuh check-in flow inside a real browser frame. The walkthrough is in Malay. The full video is in [public/videos/jomsubuh-tutorial.mp4](public/videos/jomsubuh-tutorial.mp4) and is also embedded on the landing page.
+
+## How It Works
+
+1. The browser resolves the JAKIM zone and nearby mosques from the device location.
+2. The user opens the live camera and captures a Subuh photo inside the allowed window.
+3. The backend checks the one-time nonce, image, duplicate hashes, 150m geofence, JAKIM window, and mosque registry.
+4. The verified record updates the calendar, streak, and badge state. Photos are discarded by default.
 
 ## Security
 
@@ -163,7 +171,8 @@ JomSubuh/
 | [Threat Model](docs/THREAT_MODEL.md) | Assets, trust boundaries, threats, mitigations, residual risks, control map. |
 | [Operations](docs/OPERATIONS.md) | Deployment, migrations, backups, monitoring, key rotation, incidents, production checklist. |
 | [Security Policy](docs/SECURITY.md) | How to report vulnerabilities and a summary of security controls. |
-| [Contributing](docs/CONTRIBUTING.md) | How to contribute, tests, and commit style. |
+| [Contributing](CONTRIBUTING.md) | How to contribute, tests, and commit style. |
+| [Security Policy](SECURITY.md) | How to report vulnerabilities privately. |
 | [Privacy Notice](public/privacy.html) | Data collected, purpose, third parties, retention. |
 | [Terms](public/terms.html) | Terms of use. |
 | [Security Page](public/security.html) | User-facing security summary. |
@@ -192,11 +201,11 @@ backend\.venv\Scripts\ruff.exe check --config backend\ruff.toml backend\app back
 
 ## Reporting security issues
 
-Do not open a public issue for a security vulnerability. Report it privately to the project owner as described in the [Security Policy](docs/SECURITY.md). Never include credentials, session tokens, or real photos in a report.
+Do not open a public issue for a security vulnerability. Report it privately as described in the [Security Policy](SECURITY.md). Never include credentials, session tokens, or real photos in a report.
 
 ## License
 
-There is no `LICENSE` file in this repository. Contact the project owner before redistributing the code or assets.
+MIT. See [LICENSE](LICENSE). The tutorial video, audio, and visual assets are part of the project unless a file says otherwise.
 
 ## Acknowledgements
 

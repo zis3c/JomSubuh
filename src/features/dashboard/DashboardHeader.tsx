@@ -1,4 +1,4 @@
-﻿import { Bell, BellRing, Crown, LogOut, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
+import { Bell, BellRing, Crown, LogOut, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
 import type { AuthUser } from '@/services/apiClient';
 import { iconButtonClass } from '@/styles/theme';
 import ProfileMenu from './ProfileMenu';

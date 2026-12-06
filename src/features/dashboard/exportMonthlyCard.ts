@@ -1,4 +1,4 @@
-﻿import type { StreakBadgeTier } from '@/features/dashboard/streakBadges';
+import type { StreakBadgeTier } from '@/features/dashboard/streakBadges';
 
 interface ExportMonthlyCardParams {
   year: number;

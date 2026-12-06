@@ -23,6 +23,7 @@ os.environ["MAX_JSON_BODY_BYTES"] = "4096"
 os.environ["MAX_UPLOAD_BYTES"] = "65536"
 os.environ["SESSION_COOKIE_SECURE"] = "false"
 os.environ["TRUST_PROXY_HEADERS"] = "false"
+os.environ["OWNER_EMAILS"] = "owner@example.com"
 
 from app.main import app  # noqa: E402
 
@@ -684,7 +685,7 @@ def test_owner_can_review_pending_attendance(monkeypatch):
     )
     assert forbidden.status_code == 403
 
-    owner_headers = login_dev_google("security@jomsubuh.invalid")
+    owner_headers = login_dev_google("owner@example.com")
     approved = client.post(
         f"/v1/owner/attendance/{record_id}/review",
         headers=owner_headers,
@@ -702,7 +703,7 @@ def test_owner_overview_requires_owner_email():
     forbidden = client.get("/v1/owner/overview", headers=non_owner_headers)
     assert forbidden.status_code == 403
 
-    owner_headers = login_dev_google("security@jomsubuh.invalid")
+    owner_headers = login_dev_google("owner@example.com")
     ok = client.get("/v1/owner/overview", headers=owner_headers)
     assert ok.status_code == 200
     body = ok.json()

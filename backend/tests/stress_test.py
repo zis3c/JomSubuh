@@ -18,6 +18,7 @@ os.environ["STORE_RAW_EVIDENCE"] = "false"
 os.environ["TRUST_PROXY_HEADERS"] = "true"
 os.environ["REQUIRE_MOSQUE_REGISTRY_VERIFICATION"] = "false"
 os.environ["ENFORCE_SUBUH_WINDOW"] = "false"
+os.environ["OWNER_EMAILS"] = "owner@example.com"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app.config import settings  # noqa: E402
@@ -49,7 +50,7 @@ def run_stress():
         mosque_ids: list[str] = []
 
         for i in range(user_count):
-            email = f"jemaah.subuh.panjang.{i:03d}@student.usas.edu.my"
+            email = f"jemaah.subuh.panjang.{i:03d}@example.edu"
             ip_hdr = {"X-Forwarded-For": f"203.0.113.{i % 250 + 1}"}
             res = client.post("/v1/auth/google", headers=ip_hdr, json={"credential": f"dev:{email}"})
             assert res.status_code == 200, res.text
@@ -107,7 +108,7 @@ def run_stress():
 
         # 3. Owner overview query with all users.
         owner_tok = client.post(
-            "/v1/auth/google", json={"credential": "dev:security@jomsubuh.invalid"}
+            "/v1/auth/google", json={"credential": "dev:owner@example.com"}
         ).json()["access_token"]
         t2 = time.perf_counter()
         ov = client.get("/v1/owner/overview", headers={"Authorization": f"Bearer {owner_tok}"})

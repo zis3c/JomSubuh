@@ -11,7 +11,7 @@ Only the latest release receives security fixes.
 
 ## Reporting a vulnerability
 
-Report privately to `security@jomsubuh.invalid`. Do not open a public issue.
+Use the private vulnerability reporting form on the GitHub repository. Do not open a public issue.
 
 Include:
 
