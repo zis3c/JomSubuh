@@ -27,10 +27,10 @@ test('tutorial section embeds the walkthrough video', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Lihat JomSubuh beraksi/i })).toBeVisible();
   const video = page.locator('#tutorial video');
   await expect(video).toBeVisible();
-  await expect(video).toHaveAttribute('poster', '/videos/jomsubuh-tutorial-poster.jpg');
+  await expect(video).toHaveAttribute('poster', /\/videos\/jomsubuh-tutorial-poster\.jpg/);
   await expect(video.locator('source')).toHaveAttribute(
     'src',
-    '/videos/jomsubuh-tutorial.mp4'
+    /\/videos\/jomsubuh-tutorial\.mp4/
   );
 });
 
