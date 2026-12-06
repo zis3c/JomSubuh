@@ -4,7 +4,7 @@ What problem does this change solve?
 
 ## Changes
 
-- 
+- Describe the change.
 
 ## Verification
 
