@@ -1,4 +1,4 @@
-import { Bell, BellRing, Crown, LogOut, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
+﻿import { Bell, BellRing, Crown, LogOut, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
 import type { AuthUser } from '@/services/apiClient';
 import { iconButtonClass } from '@/styles/theme';
 import ProfileMenu from './ProfileMenu';
@@ -78,7 +78,7 @@ export default function DashboardHeader({
             disabled={locating}
             title={lang === 'ms' ? 'Kesan semula lokasi & masjid' : 'Refresh location & mosque'}
             aria-label="Refresh location"
-            className={`h-7 w-7 sm:h-8 sm:w-8 rounded-lg border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
+            className={`h-8 w-8 rounded-lg border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${locating ? 'animate-spin text-emerald-500' : ''}`} />
           </button>
@@ -126,7 +126,7 @@ export default function DashboardHeader({
               onClick={onOpenOwner}
               title={lang === 'ms' ? 'Pemantau Sistem Pemilik' : 'Owner Inspector'}
               aria-label="Owner Inspector"
-              className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 transition-colors inline-flex items-center justify-center"
+              className="h-8 w-8 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 transition-colors inline-flex items-center justify-center"
             >
               <Crown className="w-3.5 h-3.5" />
             </button>
@@ -135,7 +135,7 @@ export default function DashboardHeader({
             onClick={onOpenSettings}
             title={lang === 'ms' ? 'Tetapan & Lencana' : 'Settings & Badges'}
             aria-label="Settings"
-            className={`h-7 w-7 sm:h-8 sm:w-8 rounded-lg border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
+            className={`h-8 w-8 rounded-lg border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
           >
             <Settings className="w-3.5 h-3.5" />
           </button>
