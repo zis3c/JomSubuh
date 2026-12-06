@@ -268,9 +268,14 @@ export default function SubuhCheckInModal({
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
+            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+              isLight
+                ? 'border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                : 'border-white/10 text-zinc-300 hover:bg-white/10 hover:text-white'
+            }`}
           >
             <X className="w-4 h-4" />
           </button>
@@ -317,7 +322,6 @@ export default function SubuhCheckInModal({
                 .toLocaleTimeString('en-US', {
                   hour: '2-digit',
                   minute: '2-digit',
-                  second: '2-digit',
                   hour12: true,
                 })
                 .toLowerCase();
@@ -342,26 +346,28 @@ export default function SubuhCheckInModal({
                     <span className="opacity-75">
                       {lang === 'ms' ? 'Masa Sekarang' : 'Current Time'}
                     </span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold tabular-nums">{liveTimeStr}</span>
-                      {remainingMmSs && (
-                        <span
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold tabular-nums text-[10px] ${
-                            urgent
-                              ? 'bg-amber-500/20 text-amber-400'
-                              : 'bg-emerald-500/15 text-emerald-400'
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full animate-pulse ${
-                              urgent ? 'bg-amber-400' : 'bg-emerald-400'
-                            }`}
-                          />
-                          {lang === 'ms' ? `Baki ${remainingMmSs}` : `${remainingMmSs} left`}
-                        </span>
-                      )}
-                    </div>
+                    <span className="font-bold tabular-nums">{liveTimeStr}</span>
                   </div>
+                  {remainingMmSs && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="opacity-75">
+                        {lang === 'ms' ? 'Baki Tempoh' : 'Time Remaining'}
+                      </span>
+                      <span
+                        className={`font-bold tabular-nums ${
+                          urgent
+                            ? isLight
+                              ? 'text-amber-700'
+                              : 'text-amber-400'
+                            : isLight
+                            ? 'text-emerald-700'
+                            : 'text-emerald-400'
+                        }`}
+                      >
+                        {remainingMmSs}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-2 opacity-80">
                     <span>{lang === 'ms' ? 'Tempoh Rekod Subuh' : 'Subuh Record Window'}</span>
                     <span className="font-semibold tabular-nums">

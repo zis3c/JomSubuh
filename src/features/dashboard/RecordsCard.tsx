@@ -3,7 +3,6 @@ import type { AttendanceRecordItem, SubuhSummary } from '@/services/apiClient';
 import { cardClass } from '@/styles/theme';
 import MonthlySubuhCalendar from './MonthlySubuhCalendar';
 import {
-  BADGE_GLOW_CLASS,
   badgeSurfaceClass,
   badgeTextClass,
   type StreakBadgeTier,
@@ -45,7 +44,7 @@ export default function RecordsCard({
           {currentBadge ? (
             <button
               onClick={onOpenSettings}
-              className={`px-2 py-0.5 rounded-full border text-[11px] font-bold ${badgeSurfaceClass(currentBadge, isLight)} ${badgeTextClass(currentBadge, isLight)} ${BADGE_GLOW_CLASS}`}
+              className={`px-2 py-0.5 rounded-full border text-[11px] font-bold ${badgeSurfaceClass(currentBadge, isLight)} ${badgeTextClass(currentBadge, isLight)}`}
             >
               Lv.{currentBadge.level} {lang === 'ms' ? currentBadge.nameMs : currentBadge.nameEn}
             </button>
@@ -61,24 +60,26 @@ export default function RecordsCard({
             </button>
           ) : null}
 
-          <div
-            title={lang === 'ms' ? 'Cabaran 40 Hari Subuh' : '40-Day Subuh Challenge'}
-            className={`hidden sm:inline-flex items-center gap-2 px-2 py-0.5 rounded-full border ${
-              isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
-            }`}
-          >
+          {currentStreak < challengeTarget && (
             <div
-              className={`w-16 h-1.5 rounded-full overflow-hidden ${
-                isLight ? 'bg-slate-200' : 'bg-white/10'
+              title={lang === 'ms' ? 'Cabaran 40 Hari Subuh' : '40-Day Subuh Challenge'}
+              className={`hidden sm:inline-flex items-center gap-2 px-2 py-0.5 rounded-full border ${
+                isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
               }`}
             >
               <div
-                className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                style={{ width: `${challengePct}%` }}
-              />
+                className={`w-16 h-1.5 rounded-full overflow-hidden ${
+                  isLight ? 'bg-slate-200' : 'bg-white/10'
+                }`}
+              >
+                <div
+                  className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                  style={{ width: `${challengePct}%` }}
+                />
+              </div>
+              <span className="text-[11px] font-bold tabular-nums opacity-75">{challengeCount}/40</span>
             </div>
-            <span className="text-[11px] font-bold tabular-nums opacity-75">{challengeCount}/40</span>
-          </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5">

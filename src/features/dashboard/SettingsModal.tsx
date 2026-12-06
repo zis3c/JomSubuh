@@ -13,7 +13,6 @@ import {
   STREAK_BADGES,
   badgeSurfaceClass,
   badgeTextClass,
-  getBadgeProgress,
 } from '@/features/dashboard/streakBadges';
 
 interface SettingsModalProps {
@@ -103,6 +102,15 @@ export default function SettingsModal({
       active = false;
     };
   }, [isOpen, tab]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen || !contentRef.current) return;
@@ -200,8 +208,12 @@ export default function SettingsModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4 ${
+        className={`w-full max-w-md max-h-[calc(100svh-2rem)] overflow-y-auto overscroll-contain custom-scroll rounded-2xl border p-5 shadow-2xl space-y-4 ${
           isLight
             ? 'bg-white border-slate-200 text-slate-900'
             : 'bg-[#111615] border-white/15 text-zinc-100'
@@ -209,7 +221,7 @@ export default function SettingsModal({
       >
         {/* Header */}
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold tracking-tight">
+          <h3 id="settings-title" className="text-sm font-bold tracking-tight">
             {lang === 'ms' ? 'Tetapan & Lencana' : 'Settings & Badges'}
           </h3>
           <button
@@ -287,7 +299,6 @@ export default function SettingsModal({
               >
                 {STREAK_BADGES.map((badge) => {
                   const unlocked = streakDays >= badge.minDays;
-                  const isCurrent = getBadgeProgress(streakDays).current?.level === badge.level;
                   return (
                     <div
                       key={badge.level}
@@ -313,7 +324,7 @@ export default function SettingsModal({
                               : isLight
                               ? 'bg-white border-slate-200'
                               : 'bg-white/[0.04] border-white/10'
-                          } ${isCurrent ? 'ring-1 ring-current' : ''}`}
+                          }`}
                         >
                           Lv.{badge.level}
                         </span>

@@ -39,8 +39,8 @@ export function computeLiveSubuhCountdown(
       status: 'in_window',
       countdownText:
         lang === 'ms'
-          ? `Dibuka ${fmt(info.checkInCloseTimestamp - nowSec)} lagi`
-          : `Open for ${fmt(info.checkInCloseTimestamp - nowSec)}`,
+          ? `Ditutup dalam ${fmt(info.checkInCloseTimestamp - nowSec)}`
+          : `Closes in ${fmt(info.checkInCloseTimestamp - nowSec)}`,
     };
   }
   return {
