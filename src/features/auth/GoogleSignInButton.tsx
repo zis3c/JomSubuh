@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   loginWithGoogleCredential,
   redeemPwaHandoffCode,
@@ -236,9 +237,10 @@ export default function GoogleSignInButton({
           <span>{label}</span>
         </button>
         {errorPopover}
-        {handoffOpen && (
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+        {handoffOpen &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
             onClick={() => setHandoffOpen(false)}
           >
             <div
@@ -338,8 +340,9 @@ export default function GoogleSignInButton({
                   : 'Verify Code'}
               </button>
             </div>
-          </div>
-        )}
+            </div>,
+            document.body
+          )}
       </>
     );
   }
