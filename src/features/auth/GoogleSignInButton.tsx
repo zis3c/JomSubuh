@@ -201,7 +201,7 @@ export default function GoogleSignInButton({
       ? 'Log Masuk'
       : 'Sign In';
 
-  if (clientId && isIosStandalone) {
+  if (isIosStandalone) {
     return (
       <>
         <button

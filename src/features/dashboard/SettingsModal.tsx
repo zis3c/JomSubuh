@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Award, Clock, Copy, Download, LogOut, RotateCcw, Search, ShieldCheck, Smartphone, Trash2, X } from 'lucide-react';
+import { useModalTransition } from '@/utils/useModalTransition';
 import {
   createPwaHandoffCode,
   fetchDeviceSessions,
@@ -122,7 +123,9 @@ export default function SettingsModal({
     return () => ro.disconnect();
   }, [isOpen, tab, cacheCleared, logSearch, filteredHistory.length, selectedLogId, sessions.length, loadingSessions]);
 
-  if (!isOpen) return null;
+  const { shouldRender, isVisible } = useModalTransition(isOpen);
+
+  if (!shouldRender) return null;
 
   const handleClearCache = () => {
     onClearLocalCache();
@@ -206,7 +209,9 @@ export default function SettingsModal({
     <div
       data-lenis-prevent
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm transition-opacity duration-200 ease-out ${
+        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      }`}
     >
       <div
         role="dialog"
@@ -214,7 +219,9 @@ export default function SettingsModal({
         aria-labelledby="settings-title"
         data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-md max-h-[calc(100svh-2rem)] overflow-y-auto overscroll-contain custom-scroll rounded-2xl border p-5 shadow-2xl space-y-4 ${
+        className={`w-full max-w-md max-h-[calc(100svh-2rem)] overflow-y-auto overscroll-contain custom-scroll rounded-2xl border p-5 shadow-2xl space-y-4 transition-all duration-200 ease-out ${
+          isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-2'
+        } ${
           isLight
             ? 'bg-white border-slate-200 text-slate-900'
             : 'bg-[#111615] border-white/15 text-zinc-100'
