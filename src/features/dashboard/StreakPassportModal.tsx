@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import type { AuthUser, SubuhSummary } from '@/services/apiClient';
 import { iconButtonClass } from '@/styles/theme';
+import { useModalTransition } from '@/utils/useModalTransition';
 import {
   badgeSurfaceClass,
   badgeTextClass,
@@ -8,6 +9,7 @@ import {
 } from './streakBadges';
 
 interface StreakPassportModalProps {
+  isOpen: boolean;
   user: AuthUser;
   summary: SubuhSummary | null;
   currentStreak: number;
@@ -19,6 +21,7 @@ interface StreakPassportModalProps {
 }
 
 export default function StreakPassportModal({
+  isOpen,
   user,
   summary,
   currentStreak,
@@ -28,17 +31,25 @@ export default function StreakPassportModal({
   isLight,
   onClose,
 }: StreakPassportModalProps) {
+  const { shouldRender, isVisible } = useModalTransition(isOpen);
+
+  if (!shouldRender) return null;
+
   const initials = (user.display_name || user.email || 'J').slice(0, 1).toUpperCase();
   const iconBtnClass = iconButtonClass(isLight);
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+      className={`fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-200 ease-out ${
+        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      }`}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4 animate-fade-in ${
+        className={`w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4 transition-all duration-200 ease-out ${
+          isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-2'
+        } ${
           isLight
             ? 'bg-white border-slate-200 text-slate-900'
             : 'bg-[#111615] border-white/15 text-zinc-100'

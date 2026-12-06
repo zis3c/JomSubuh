@@ -328,6 +328,11 @@ class ClientErrorReport(BaseModel):
     app_version: str = Field(default="", max_length=100)
 
 
+def _sanitize_log_text(value: str, max_len: int) -> str:
+    cleaned = "".join(" " if ch in "\r\n\t" or ord(ch) < 32 else ch for ch in value)
+    return cleaned[:max_len]
+
+
 @app.post(
     "/v1/client-errors",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -338,12 +343,12 @@ def report_client_error(body: ClientErrorReport, request: Request):
         json.dumps(
             {
                 "event": "client_error",
-                "message": body.message,
-                "stack": body.stack,
-                "url": body.url,
-                "app_version": body.app_version,
-                "user_agent": request.headers.get("user-agent", "")[:300],
-                "request_id": getattr(request.state, "request_id", ""),
+                "message": _sanitize_log_text(body.message, 2000),
+                "stack": _sanitize_log_text(body.stack, 8000),
+                "url": _sanitize_log_text(body.url, 500),
+                "app_version": _sanitize_log_text(body.app_version, 100),
+                "user_agent": _sanitize_log_text(request.headers.get("user-agent", ""), 300),
+                "request_id": _sanitize_log_text(str(getattr(request.state, "request_id", "")), 64),
             },
             separators=(",", ":"),
         )

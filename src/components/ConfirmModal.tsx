@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { useModalTransition } from '@/utils/useModalTransition';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -27,7 +28,9 @@ export default function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
-  if (!isOpen) return null;
+  const { shouldRender, isVisible } = useModalTransition(isOpen);
+
+  if (!shouldRender) return null;
 
   const resolvedTone = tone ?? (danger ? 'rose' : 'emerald');
   const confirmToneClass =
@@ -42,11 +45,15 @@ export default function ConfirmModal({
       onClick={() => {
         if (!busy) onCancel();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm transition-opacity duration-200 ease-out ${
+        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      }`}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4 ${
+        className={`w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4 transition-all duration-200 ease-out ${
+          isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-2'
+        } ${
           isLight
             ? 'bg-white border-slate-200 text-slate-900'
             : 'bg-[#111615] border-white/15 text-zinc-100'

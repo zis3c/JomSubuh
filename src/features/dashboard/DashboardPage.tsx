@@ -423,18 +423,17 @@ export default function DashboardPage({
         onCancel={() => setModalAction(null)}
       />
 
-      {passportOpen && (
-        <StreakPassportModal
-          user={user}
-          summary={summary}
-          currentStreak={currentStreak}
-          currentBadge={currentBadge}
-          nextBadge={nextBadge}
-          lang={lang}
-          isLight={isLight}
-          onClose={() => setPassportOpen(false)}
-        />
-      )}
+      <StreakPassportModal
+        isOpen={passportOpen}
+        user={user}
+        summary={summary}
+        currentStreak={currentStreak}
+        currentBadge={currentBadge}
+        nextBadge={nextBadge}
+        lang={lang}
+        isLight={isLight}
+        onClose={() => setPassportOpen(false)}
+      />
 
       {locationError && (
         <div

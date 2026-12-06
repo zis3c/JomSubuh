@@ -8,6 +8,7 @@ import {
 } from '@/services/apiClient';
 import { attendanceReason } from '@/features/attendance/attendanceLabels';
 import { iconButtonClass } from '@/styles/theme';
+import { useModalTransition } from '@/utils/useModalTransition';
 
 interface OwnerInspectorModalProps {
   isOpen: boolean;
@@ -139,7 +140,9 @@ export default function OwnerInspectorModal({
     });
   }, [groupedActivities, search, statusFilter]);
 
-  if (!isOpen) return null;
+  const { shouldRender, isVisible } = useModalTransition(isOpen);
+
+  if (!shouldRender) return null;
 
   const hasDetail =
     (tab === 'users' && selectedUser !== null) ||
@@ -174,14 +177,18 @@ export default function OwnerInspectorModal({
   return (
     <div
       data-lenis-prevent
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className={`fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-200 ease-out ${
+        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      }`}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-h-[88dvh] overflow-y-auto overscroll-contain touch-pan-y transition-[max-width] duration-300 ease-out ${
+        className={`w-full max-h-[88dvh] overflow-y-auto overscroll-contain touch-pan-y transition-all duration-200 ease-out ${
+          isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-2'
+        } ${
           hasDetail ? 'max-w-2xl' : 'max-w-lg'
-        } rounded-2xl border p-3.5 sm:p-5 shadow-2xl space-y-4 animate-fade-in ${
+        } rounded-2xl border p-3.5 sm:p-5 shadow-2xl space-y-4 ${
           isLight
             ? 'bg-white border-slate-200 text-slate-900'
             : 'bg-[#111615] border-white/15 text-zinc-100'
