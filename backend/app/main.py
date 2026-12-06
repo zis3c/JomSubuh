@@ -329,7 +329,8 @@ class ClientErrorReport(BaseModel):
 
 
 def _sanitize_log_text(value: str, max_len: int) -> str:
-    cleaned = "".join(" " if ch in "\r\n\t" or ord(ch) < 32 else ch for ch in value)
+    cleaned = value.replace("\r", " ").replace("\n", " ").replace("\t", " ")
+    cleaned = "".join(" " if ord(ch) < 32 else ch for ch in cleaned)
     return cleaned[:max_len]
 
 
@@ -339,20 +340,20 @@ def _sanitize_log_text(value: str, max_len: int) -> str:
     dependencies=[Depends(limit_requests("client_errors", max_requests=30, window_seconds=60))],
 )
 def report_client_error(body: ClientErrorReport, request: Request):
-    logger.warning(
-        json.dumps(
-            {
-                "event": "client_error",
-                "message": _sanitize_log_text(body.message, 2000),
-                "stack": _sanitize_log_text(body.stack, 8000),
-                "url": _sanitize_log_text(body.url, 500),
-                "app_version": _sanitize_log_text(body.app_version, 100),
-                "user_agent": _sanitize_log_text(request.headers.get("user-agent", ""), 300),
-                "request_id": _sanitize_log_text(str(getattr(request.state, "request_id", "")), 64),
-            },
-            separators=(",", ":"),
-        )
+    payload = json.dumps(
+        {
+            "event": "client_error",
+            "message": _sanitize_log_text(body.message, 2000),
+            "stack": _sanitize_log_text(body.stack, 8000),
+            "url": _sanitize_log_text(body.url, 500),
+            "app_version": _sanitize_log_text(body.app_version, 100),
+            "user_agent": _sanitize_log_text(request.headers.get("user-agent", ""), 300),
+            "request_id": _sanitize_log_text(str(getattr(request.state, "request_id", "")), 64),
+        },
+        separators=(",", ":"),
     )
+    safe_payload = payload.replace("\r", " ").replace("\n", " ")
+    logger.warning(safe_payload)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
