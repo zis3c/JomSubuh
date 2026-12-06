@@ -10,10 +10,10 @@ import {
 } from '@/services/apiClient';
 import { attendanceReason, statusLabel } from '@/features/attendance/attendanceLabels';
 import {
-  BADGE_GLOW_CLASS,
   STREAK_BADGES,
   badgeSurfaceClass,
   badgeTextClass,
+  getBadgeProgress,
 } from '@/features/dashboard/streakBadges';
 
 interface SettingsModalProps {
@@ -287,6 +287,7 @@ export default function SettingsModal({
               >
                 {STREAK_BADGES.map((badge) => {
                   const unlocked = streakDays >= badge.minDays;
+                  const isCurrent = getBadgeProgress(streakDays).current?.level === badge.level;
                   return (
                     <div
                       key={badge.level}
@@ -295,7 +296,7 @@ export default function SettingsModal({
                           ? `${badgeSurfaceClass(badge, isLight)} ${badgeTextClass(
                               badge,
                               isLight
-                            )} ${BADGE_GLOW_CLASS}`
+                            )}`
                           : isLight
                           ? 'bg-slate-50 border-slate-200 text-slate-400'
                           : 'bg-[#090C0B] border-white/10 text-zinc-500'
@@ -312,7 +313,7 @@ export default function SettingsModal({
                               : isLight
                               ? 'bg-white border-slate-200'
                               : 'bg-white/[0.04] border-white/10'
-                          }`}
+                          } ${isCurrent ? 'ring-1 ring-current' : ''}`}
                         >
                           Lv.{badge.level}
                         </span>
