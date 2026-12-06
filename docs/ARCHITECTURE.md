@@ -2,7 +2,7 @@
 
 ## Overview
 
-JomSubuh is a Subuh-only Progressive Web App (PWA) with a Python FastAPI backend. It supports any surau or mosque, not a fixed campus or mosque. The assumed scale is under 200 active users, with SQLite for local development and PostgreSQL for production.
+JomSubuh is a Subuh-only Progressive Web App (PWA) with a Python FastAPI backend. It supports any surau or mosque, not a fixed campus or mosque. The assumed scale is under 200 active users, with SQLite for local development and PostgreSQL for production. Production runs two API workers; 200 simultaneous photo check-ins is a separate capacity target and needs its own load test.
 
 Frontend: React 19, TypeScript 6, Vite 8, Tailwind CSS 4, and `vite-plugin-pwa` (Workbox).
 
