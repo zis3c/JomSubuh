@@ -173,12 +173,13 @@ export default function OwnerInspectorModal({
 
   return (
     <div
+      data-lenis-prevent
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-h-[88dvh] overflow-y-auto overscroll-contain transition-[max-width] duration-300 ease-out ${
+        className={`w-full max-h-[88dvh] overflow-y-auto overscroll-contain touch-pan-y transition-[max-width] duration-300 ease-out ${
           hasDetail ? 'max-w-2xl' : 'max-w-lg'
         } rounded-2xl border p-3.5 sm:p-5 shadow-2xl space-y-4 animate-fade-in ${
           isLight
