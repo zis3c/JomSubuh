@@ -38,6 +38,24 @@ npx wrangler pages deploy dist --project-name=jomsubuh
 
 The build generates `dist/_headers` and `dist/_redirects` for Cloudflare Pages. The Pages Function in `functions/api/mosques.ts` is deployed with the same project.
 
+The `Deploy Cloudflare Pages` workflow runs on every frontend change. It needs these repository settings:
+
+| Kind | Name | Purpose |
+| :--- | :--- | :--- |
+| Secret | `CLOUDFLARE_API_TOKEN` | Pages deployment. Create a token with Account > Cloudflare Pages > Edit. |
+| Secret | `CLOUDFLARE_ACCOUNT_ID` | Target Cloudflare account. |
+| Variable | `VITE_API_BASE_URL` | Backend origin baked into the build. |
+| Variable | `VITE_GOOGLE_CLIENT_ID` | Google OAuth client ID baked into the build. |
+| Secret | `VITE_GOOGLE_MAPS_API_KEY` | Optional. Google Places; OpenStreetMap is used when empty. |
+
+Add the token without pasting it into a file:
+
+```powershell
+gh secret set CLOUDFLARE_API_TOKEN --repo zis3c/JomSubuh
+```
+
+The workflow stops with a clear error when a Cloudflare credential is missing.
+
 ## Deploy backend
 
 ### Docker and PostgreSQL
