@@ -298,7 +298,7 @@ export default function DashboardPage({
 
   return (
     <div
-      className={`h-[100dvh] overflow-hidden flex flex-col transition-colors duration-300 ${
+      className={`flex-1 min-h-0 overflow-hidden flex flex-col transition-colors duration-300 ${
         isLight ? 'bg-[#F8FAFC] text-slate-900' : 'bg-[#090C0B] text-zinc-100'
       }`}
     >
@@ -320,7 +320,10 @@ export default function DashboardPage({
         onOpenPassport={() => setPassportOpen(true)}
       />
 
-      <main className="flex-1 min-h-0 max-w-5xl w-full mx-auto px-3 sm:px-6 py-2.5 sm:py-4 flex flex-col gap-2.5 sm:gap-4">
+      <main
+        data-lenis-prevent
+        className="flex-1 min-h-0 max-w-5xl w-full mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:pb-4 overflow-y-auto overscroll-contain flex flex-col gap-2.5 sm:gap-4"
+      >
         <SubuhOverviewCard
           zone={zone}
           subuhWindow={subuhWindow}

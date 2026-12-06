@@ -9,8 +9,6 @@ export interface StreakBadgeTier {
   lightBgClass: string;
 }
 
-export const BADGE_GLOW_CLASS = 'shadow-[0_0_18px_-6px_currentColor]';
-
 export const STREAK_BADGES: StreakBadgeTier[] = [
   {
     level: 1,
