@@ -2,7 +2,12 @@ import { Award, CheckCircle2, Flame } from 'lucide-react';
 import type { AttendanceRecordItem, SubuhSummary } from '@/services/apiClient';
 import { cardClass } from '@/styles/theme';
 import MonthlySubuhCalendar from './MonthlySubuhCalendar';
-import type { StreakBadgeTier } from './streakBadges';
+import {
+  BADGE_GLOW_CLASS,
+  badgeSurfaceClass,
+  badgeTextClass,
+  type StreakBadgeTier,
+} from './streakBadges';
 
 interface RecordsCardProps {
   history: AttendanceRecordItem[];
@@ -40,7 +45,7 @@ export default function RecordsCard({
           {currentBadge ? (
             <button
               onClick={onOpenSettings}
-              className={`px-2 py-0.5 rounded-full border text-[11px] font-bold ${currentBadge.bgClass} ${currentBadge.colorClass}`}
+              className={`px-2 py-0.5 rounded-full border text-[11px] font-bold ${badgeSurfaceClass(currentBadge, isLight)} ${badgeTextClass(currentBadge, isLight)} ${BADGE_GLOW_CLASS}`}
             >
               Lv.{currentBadge.level} {lang === 'ms' ? currentBadge.nameMs : currentBadge.nameEn}
             </button>

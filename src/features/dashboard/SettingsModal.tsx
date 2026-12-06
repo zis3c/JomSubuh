@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Award, Clock, Download, LogOut, RotateCcw, Search, ShieldCheck, Smartphone, Trash2, X } from 'lucide-react';
+import { Award, Clock, Copy, Download, LogOut, RotateCcw, Search, ShieldCheck, Smartphone, Trash2, X } from 'lucide-react';
 import {
+  createPwaHandoffCode,
   fetchDeviceSessions,
   revokeDeviceSession,
   revokeOtherDeviceSessions,
@@ -8,7 +9,12 @@ import {
   type DeviceSessionItem,
 } from '@/services/apiClient';
 import { attendanceReason, statusLabel } from '@/features/attendance/attendanceLabels';
-import { STREAK_BADGES } from '@/features/dashboard/streakBadges';
+import {
+  BADGE_GLOW_CLASS,
+  STREAK_BADGES,
+  badgeSurfaceClass,
+  badgeTextClass,
+} from '@/features/dashboard/streakBadges';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -65,6 +71,10 @@ export default function SettingsModal({
   const [sessions, setSessions] = useState<DeviceSessionItem[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [handoffCode, setHandoffCode] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [handoffBusy, setHandoffBusy] = useState(false);
+  const [handoffError, setHandoffError] = useState<string | null>(null);
+  const [handoffCopied, setHandoffCopied] = useState(false);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [contentHeight, setContentHeight] = useState<number | undefined>(undefined);
 
@@ -110,6 +120,37 @@ export default function SettingsModal({
     onClearLocalCache();
     setCacheCleared(true);
     setTimeout(() => setCacheCleared(false), 2500);
+  };
+
+  const handleCreateHandoff = async () => {
+    setHandoffBusy(true);
+    setHandoffError(null);
+    setHandoffCopied(false);
+    try {
+      const result = await createPwaHandoffCode();
+      setHandoffCode({ code: result.code, expiresAt: result.expires_at });
+    } catch (err) {
+      setHandoffError(
+        err instanceof Error
+          ? err.message
+          : lang === 'ms'
+          ? 'Gagal menjana kod PWA.'
+          : 'Failed to generate a PWA code.'
+      );
+    } finally {
+      setHandoffBusy(false);
+    }
+  };
+
+  const handleCopyHandoff = async () => {
+    if (!handoffCode) return;
+    try {
+      await navigator.clipboard.writeText(handoffCode.code);
+      setHandoffCopied(true);
+      setTimeout(() => setHandoffCopied(false), 1600);
+    } catch {
+      // Clipboard permission can be unavailable; the code remains visible.
+    }
   };
 
   const handleRevokeSession = async (sessionId: string) => {
@@ -251,17 +292,23 @@ export default function SettingsModal({
                       key={badge.level}
                       className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-3 text-xs ${
                         unlocked
-                          ? badge.bgClass
+                          ? `${badgeSurfaceClass(badge, isLight)} ${badgeTextClass(
+                              badge,
+                              isLight
+                            )} ${BADGE_GLOW_CLASS}`
                           : isLight
-                          ? 'bg-slate-50 border-slate-200 opacity-55'
-                          : 'bg-[#090C0B] border-white/10 opacity-50'
+                          ? 'bg-slate-50 border-slate-200 text-slate-400'
+                          : 'bg-[#090C0B] border-white/10 text-zinc-500'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
                           className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
                             unlocked
-                              ? badge.bgClass
+                              ? `${badgeSurfaceClass(badge, isLight)} ${badgeTextClass(
+                                  badge,
+                                  isLight
+                                )}`
                               : isLight
                               ? 'bg-white border-slate-200'
                               : 'bg-white/[0.04] border-white/10'
@@ -269,7 +316,11 @@ export default function SettingsModal({
                         >
                           Lv.{badge.level}
                         </span>
-                        <span className={`font-bold truncate ${unlocked ? badge.colorClass : ''}`}>
+                        <span
+                          className={`font-bold truncate ${
+                            unlocked ? badgeTextClass(badge, isLight) : ''
+                          }`}
+                        >
                           {lang === 'ms' ? badge.nameMs : badge.nameEn}
                         </span>
                       </div>
@@ -519,6 +570,70 @@ export default function SettingsModal({
                         ? `Tamatkan ${otherSessionsCount} peranti lain`
                         : `Sign out ${otherSessionsCount} other device${otherSessionsCount > 1 ? 's' : ''}`}
                     </button>
+                  )}
+                </div>
+
+                <div
+                  className={`rounded-xl border p-3 space-y-2 text-[11px] ${
+                    isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 font-bold">
+                      <Smartphone className="w-3.5 h-3.5 text-emerald-500" />
+                      {lang === 'ms' ? 'Kod Log Masuk PWA' : 'PWA Sign-In Code'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCreateHandoff()}
+                      disabled={handoffBusy}
+                      className={`h-7 px-2 rounded-md border text-[10px] font-semibold transition-colors ${
+                        isLight
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                      }`}
+                    >
+                      {handoffBusy ? '...' : lang === 'ms' ? 'Jana Kod' : 'Generate'}
+                    </button>
+                  </div>
+                  <p className="text-[10px] leading-relaxed opacity-65">
+                    {lang === 'ms'
+                      ? 'Untuk PWA iOS yang menyekat Google Sign-In. Jana kod di Safari, kemudian masukkan kod dalam PWA. Sah selama 5 minit.'
+                      : 'For iOS PWA where Google Sign-In is blocked. Generate this code in Safari, then enter it in the PWA. Valid for 5 minutes.'}
+                  </p>
+                  {handoffCode && (
+                    <div
+                      className={`rounded-lg border p-2 flex items-center justify-between gap-2 ${
+                        isLight
+                          ? 'bg-white border-slate-200'
+                          : 'bg-[#111615] border-white/10'
+                      }`}
+                    >
+                      <span className="font-mono text-base font-bold tracking-[0.22em] text-emerald-500 tabular-nums">
+                        {handoffCode.code}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyHandoff()}
+                        className={`h-7 px-2 rounded-md border text-[10px] font-semibold inline-flex items-center gap-1 shrink-0 ${
+                          isLight
+                            ? 'border-slate-200 hover:bg-slate-50'
+                            : 'border-white/10 hover:bg-white/[0.05]'
+                        }`}
+                      >
+                        <Copy className="w-3 h-3" />
+                        {handoffCopied
+                          ? lang === 'ms'
+                            ? 'Disalin'
+                            : 'Copied'
+                          : lang === 'ms'
+                          ? 'Salin'
+                          : 'Copy'}
+                      </button>
+                    </div>
+                  )}
+                  {handoffError && (
+                    <p className="text-[10px] font-semibold text-amber-500">{handoffError}</p>
                   )}
                 </div>
 

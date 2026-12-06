@@ -121,19 +121,15 @@ export default function SubuhOverviewCard({
 
         <button
           onClick={() => {
-            if (canCheckIn || import.meta.env.DEV) onCheckIn();
+            if (canCheckIn) onCheckIn();
           }}
-          disabled={!canCheckIn && !import.meta.env.DEV}
+          disabled={!canCheckIn}
           className={`h-9 box-border border px-4 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition-all shrink-0 ${
             canCheckIn
               ? 'border-transparent bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm cursor-pointer'
               : isLight
-              ? `bg-slate-100 text-slate-500 border-slate-200 opacity-80 ${
-                  import.meta.env.DEV ? 'cursor-pointer hover:bg-slate-200' : 'cursor-not-allowed'
-                }`
-              : `bg-white/[0.04] text-zinc-400 border-white/10 opacity-80 ${
-                  import.meta.env.DEV ? 'cursor-pointer hover:bg-white/[0.08]' : 'cursor-not-allowed'
-                }`
+              ? 'bg-slate-100 text-slate-500 border-slate-200 opacity-80 cursor-not-allowed'
+              : 'bg-white/[0.04] text-zinc-400 border-white/10 opacity-80 cursor-not-allowed'
           }`}
         >
           {canCheckIn ? (

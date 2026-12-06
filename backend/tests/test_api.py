@@ -594,6 +594,52 @@ def test_one_verified_record_per_day():
     assert "already exists" in second.json()["detail"].lower()
 
 
+def test_pwa_login_handoff_is_one_time():
+    headers = login_dev_google("handoff@example.com")
+    created = client.post("/v1/auth/handoff", headers=headers)
+    assert created.status_code == 200
+    code = created.json()["code"]
+    assert len(code) == 8
+    assert code.isdigit()
+
+    redeemed = client.post("/v1/auth/handoff/redeem", json={"code": code})
+    assert redeemed.status_code == 200
+    token = redeemed.json()["access_token"]
+
+    me = client.get(
+        "/v1/auth/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert me.status_code == 200
+    assert me.json()["email"] == "handoff@example.com"
+
+    replay = client.post("/v1/auth/handoff/redeem", json={"code": code})
+    assert replay.status_code == 400
+
+    invalid = client.post("/v1/auth/handoff/redeem", json={"code": "00000000"})
+    assert invalid.status_code == 400
+
+
+def test_pwa_login_handoff_expires():
+    from datetime import datetime, timedelta, timezone
+
+    from app.database import SessionLocal
+    from app.main import _handoff_hash
+    from app.models import LoginHandoff
+
+    headers = login_dev_google("handoffexpire@example.com")
+    code = client.post("/v1/auth/handoff", headers=headers).json()["code"]
+
+    with SessionLocal() as db:
+        row = db.get(LoginHandoff, _handoff_hash(code))
+        assert row is not None
+        row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        db.commit()
+
+    expired = client.post("/v1/auth/handoff/redeem", json={"code": code})
+    assert expired.status_code == 400
+
+
 def test_owner_can_review_pending_attendance(monkeypatch):
     pending = _submit_with_registry(
         monkeypatch,

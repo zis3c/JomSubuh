@@ -1,7 +1,12 @@
 import { X } from 'lucide-react';
 import type { AuthUser, SubuhSummary } from '@/services/apiClient';
 import { iconButtonClass } from '@/styles/theme';
-import type { StreakBadgeTier } from './streakBadges';
+import {
+  BADGE_GLOW_CLASS,
+  badgeSurfaceClass,
+  badgeTextClass,
+  type StreakBadgeTier,
+} from './streakBadges';
 
 interface StreakPassportModalProps {
   user: AuthUser;
@@ -106,7 +111,7 @@ export default function StreakPassportModal({
         <div
           className={`rounded-xl border p-3 text-xs flex items-center justify-between ${
             currentBadge
-              ? `${currentBadge.bgClass} ${currentBadge.colorClass}`
+              ? `${badgeSurfaceClass(currentBadge, isLight)} ${badgeTextClass(currentBadge, isLight)} ${BADGE_GLOW_CLASS}`
               : isLight
               ? 'bg-slate-50 border-slate-200 text-slate-600'
               : 'bg-[#090C0B] border-white/10 text-zinc-300'

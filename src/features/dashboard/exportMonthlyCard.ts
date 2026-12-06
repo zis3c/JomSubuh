@@ -15,7 +15,7 @@ interface ExportMonthlyCardParams {
  * Renders a minimalist, privacy-safe PNG summary card (no mosque/location)
  * and triggers an immediate download.
  */
-export function exportMonthlySubuhCard({
+export async function exportMonthlySubuhCard({
   year,
   monthIndex,
   monthLabel,
@@ -24,14 +24,16 @@ export function exportMonthlySubuhCard({
   badge,
   displayName,
   lang,
-}: ExportMonthlyCardParams): void {
+}: ExportMonthlyCardParams): Promise<void> {
   const width = 900;
   const height = 560;
+  const exportScale = 3;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = width * exportScale;
+  canvas.height = height * exportScale;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  ctx.scale(exportScale, exportScale);
 
   // Background
   ctx.fillStyle = '#090C0B';
@@ -132,11 +134,45 @@ export function exportMonthlySubuhCard({
   ctx.font = '500 14px "Plus Jakarta Sans", Inter, sans-serif';
   ctx.fillText('jomsubuh.zis3c.dev', width - 72, height - 68);
 
-  const link = document.createElement('a');
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, 'image/png');
+  });
+  if (!blob) return;
+
   const mm = String(monthIndex + 1).padStart(2, '0');
-  link.download = `jomsubuh-${year}-${mm}.png`;
-  link.href = canvas.toDataURL('image/png');
+  const filename = `jomsubuh-${year}-${mm}.png`;
+  const file = new File([blob], filename, { type: 'image/png' });
+
+  const isIos =
+    /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  if (
+    isIos &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [file] })
+  ) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: 'JomSubuh',
+        text: lang === 'ms' ? 'Ringkasan Subuh saya' : 'My Subuh summary',
+      });
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = url;
+  link.rel = 'noopener';
+  document.body.appendChild(link);
   link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function roundRect(

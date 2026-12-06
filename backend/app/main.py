@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import hmac
 import json
 import logging
 import secrets
@@ -13,6 +14,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, desc, inspect, select, text, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 from starlette.concurrency import run_in_threadpool
 
@@ -32,6 +34,7 @@ from .models import (
     AttendanceRecord,
     AuditEvent,
     CaptureSession,
+    LoginHandoff,
     Mosque,
     User,
     UserSession,
@@ -457,6 +460,144 @@ def auth_logout(
     db.commit()
     clear_session_cookie(response)
     return {"ok": True}
+
+
+HANDOFF_TTL_SECONDS = 5 * 60
+
+
+class HandoffRedeemRequest(BaseModel):
+    code: str = Field(..., pattern=r"^\d{8}$")
+
+
+def _handoff_hash(code: str) -> str:
+    return hmac.new(
+        settings.jwt_secret_key.encode(),
+        code.encode(),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+@app.post(
+    "/v1/auth/handoff",
+    dependencies=[Depends(limit_requests("auth_handoff", max_requests=5, window_seconds=60))],
+)
+def create_login_handoff(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(seconds=HANDOFF_TTL_SECONDS)
+    db.execute(
+        delete(LoginHandoff).where(
+            LoginHandoff.user_id == current_user.id,
+            LoginHandoff.expires_at <= now,
+        )
+    )
+
+    for _ in range(5):
+        code = f"{secrets.randbelow(100_000_000):08d}"
+        db.add(
+            LoginHandoff(
+                code_hash=_handoff_hash(code),
+                user_id=current_user.id,
+                created_at=now,
+                expires_at=expires_at,
+            )
+        )
+        log_audit(db, current_user.id, "user", current_user.id, "login_handoff_created")
+        try:
+            db.commit()
+            return {"code": code, "expires_at": expires_at.isoformat()}
+        except IntegrityError:
+            db.rollback()
+
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Could not create a login code. Please try again.",
+    )
+
+
+@app.post(
+    "/v1/auth/handoff/redeem",
+    response_model=AuthResponse,
+    dependencies=[
+        Depends(limit_requests("auth_handoff_redeem", max_requests=10, window_seconds=60))
+    ],
+)
+def redeem_login_handoff(
+    body: HandoffRedeemRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    now = datetime.now(timezone.utc)
+    code_hash = _handoff_hash(body.code)
+    row = db.get(LoginHandoff, code_hash)
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired login code.",
+        )
+
+    expires_at = row.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if row.used_at is not None or expires_at <= now:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired login code.",
+        )
+
+    consumed = db.execute(
+        update(LoginHandoff)
+        .where(
+            LoginHandoff.code_hash == code_hash,
+            LoginHandoff.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
+    if consumed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired login code.",
+        )
+
+    user = db.get(User, row.user_id)
+    if user is None or user.account_status != "active":
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account not found or inactive.",
+        )
+
+    ua = request.headers.get("user-agent", "")[:255]
+    session_row = UserSession(
+        id=new_uuid(),
+        user_id=user.id,
+        device_label=parse_device_label(ua),
+        user_agent=ua,
+        created_at=now,
+        last_seen_at=now,
+        expires_at=now + timedelta(minutes=settings.jwt_expire_minutes),
+    )
+    db.add(session_row)
+    db.execute(
+        delete(UserSession).where(
+            UserSession.user_id == user.id,
+            UserSession.expires_at <= now,
+        )
+    )
+    log_audit(db, user.id, "user", user.id, "login_handoff_redeemed")
+    db.commit()
+    db.refresh(user)
+
+    token = create_session_token(user, session_id=session_row.id)
+    set_session_cookie(response, token)
+    return AuthResponse(
+        access_token=token,
+        user=_to_user_out(user),
+    )
 
 
 @app.get("/v1/auth/sessions", response_model=list[SessionOut])

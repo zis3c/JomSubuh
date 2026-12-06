@@ -69,6 +69,8 @@ Production uses PostgreSQL and Alembic. The app skips `create_all` in production
 backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
 ```
 
+The current head is `0003_login_handoff`. It adds the one-time iOS PWA login handoff table. Run the migration before deploying the matching frontend and backend. Without it, iOS Home Screen users cannot use the Safari handoff code.
+
 Back up the database before a migration. Test data-changing migrations on a staging copy.
 
 ## Backups

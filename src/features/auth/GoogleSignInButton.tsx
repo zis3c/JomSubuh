@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { loginWithGoogleCredential, type AuthUser } from '@/services/apiClient';
+import {
+  loginWithGoogleCredential,
+  redeemPwaHandoffCode,
+  type AuthUser,
+} from '@/services/apiClient';
 
 interface GoogleSignInButtonProps {
   onSuccess: (user: AuthUser) => void;
@@ -55,6 +59,10 @@ export default function GoogleSignInButton({
   langRef.current = lang;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [handoffOpen, setHandoffOpen] = useState(false);
+  const [handoffCode, setHandoffCode] = useState('');
+  const [handoffBusy, setHandoffBusy] = useState(false);
+  const [handoffError, setHandoffError] = useState<string | null>(null);
   const isIosStandalone =
     typeof window !== 'undefined' &&
     Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
@@ -135,6 +143,34 @@ export default function GoogleSignInButton({
     }
   };
 
+  const handleRedeemHandoff = async () => {
+    const code = handoffCode.replace(/\D/g, '').slice(0, 8);
+    if (code.length !== 8) {
+      setHandoffError(
+        lang === 'ms' ? 'Masukkan kod 8 digit yang sah.' : 'Enter a valid 8-digit code.'
+      );
+      return;
+    }
+    setHandoffBusy(true);
+    setHandoffError(null);
+    try {
+      const user = await redeemPwaHandoffCode(code);
+      setHandoffOpen(false);
+      setHandoffCode('');
+      onSuccessRef.current(user);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      setHandoffError(
+        message ||
+          (lang === 'ms'
+            ? 'Kod tidak sah atau sudah tamat tempoh.'
+            : 'Invalid or expired code.')
+      );
+    } finally {
+      setHandoffBusy(false);
+    }
+  };
+
   const errorPopover = error ? (
     <div
       role="alert"
@@ -169,13 +205,10 @@ export default function GoogleSignInButton({
       <>
         <button
           type="button"
-          onClick={() =>
-            setError(
-              lang === 'ms'
-                ? 'Log masuk Google disekat dalam mod PWA Skrin Utama iOS. Sila buka jomsubuh.zis3c.dev di Safari untuk log masuk.'
-                : 'Google Sign-In is blocked in iOS Home Screen PWA mode. Please open jomsubuh.zis3c.dev in Safari to sign in.'
-            )
-          }
+          onClick={() => {
+            setError(null);
+            setHandoffOpen(true);
+          }}
           className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition-all ${
             isLight
               ? 'bg-white hover:bg-slate-50 border-slate-200 text-slate-800 shadow-sm'
@@ -203,6 +236,110 @@ export default function GoogleSignInButton({
           <span>{label}</span>
         </button>
         {errorPopover}
+        {handoffOpen && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+            onClick={() => setHandoffOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={
+                lang === 'ms' ? 'Log masuk melalui Safari' : 'Sign in through Safari'
+              }
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4 animate-fade-in ${
+                isLight
+                  ? 'bg-white border-slate-200 text-slate-900'
+                  : 'bg-[#111615] border-white/15 text-zinc-100'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-extrabold tracking-tight">
+                    {lang === 'ms' ? 'Log masuk melalui Safari' : 'Sign in through Safari'}
+                  </h3>
+                  <p className="text-[11px] opacity-60 mt-1">
+                    {lang === 'ms'
+                      ? 'PWA iOS tidak menyokong Google Sign-In. Jana kod sekali guna di Safari.'
+                      : 'iOS PWA does not support Google Sign-In. Generate a one-time code in Safari.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHandoffOpen(false)}
+                  aria-label="Close"
+                  className={`p-1.5 rounded-lg border transition-colors ${
+                    isLight
+                      ? 'border-slate-200 hover:bg-slate-100'
+                      : 'border-white/10 hover:bg-white/10'
+                  }`}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <ol className="space-y-2 text-xs leading-relaxed opacity-80">
+                <li>
+                  {lang === 'ms' ? '1. Buka' : '1. Open'}{' '}
+                  <a
+                    href={window.location.origin}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-emerald-500 underline break-all"
+                  >
+                    {window.location.origin}
+                  </a>{' '}
+                  {lang === 'ms' ? 'dalam Safari.' : 'in Safari.'}
+                </li>
+                <li>
+                  {lang === 'ms'
+                    ? '2. Log masuk Google, buka Tetapan, tekan "Kod Log Masuk PWA".'
+                    : '2. Sign in with Google, open Settings, tap "PWA Sign-In Code".'}
+                </li>
+                <li>
+                  {lang === 'ms'
+                    ? '3. Masukkan kod 8 digit di bawah.'
+                    : '3. Enter the 8-digit code below.'}
+                </li>
+              </ol>
+
+              <input
+                value={handoffCode}
+                onChange={(e) => {
+                  setHandoffCode(e.target.value.replace(/\D/g, '').slice(0, 8));
+                  setHandoffError(null);
+                }}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={8}
+                placeholder="12345678"
+                className={`w-full h-11 rounded-xl border text-center text-lg font-bold tracking-[0.35em] tabular-nums outline-none ${
+                  isLight
+                    ? 'bg-slate-50 border-slate-200 text-slate-900'
+                    : 'bg-[#090C0B] border-white/10 text-zinc-100'
+                }`}
+              />
+
+              {handoffError && (
+                <p className="text-[11px] font-semibold text-amber-500">{handoffError}</p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void handleRedeemHandoff()}
+                disabled={handoffBusy || handoffCode.length !== 8}
+                className="w-full h-9 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 text-xs font-bold transition-colors"
+              >
+                {handoffBusy
+                  ? '...'
+                  : lang === 'ms'
+                  ? 'Sahkan Kod'
+                  : 'Verify Code'}
+              </button>
+            </div>
+          </div>
+        )}
       </>
     );
   }
