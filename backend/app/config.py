@@ -55,7 +55,7 @@ class Settings(BaseSettings):
         return [u.strip() for u in self.overpass_api_urls.split(",") if u.strip()]
 
     # Owner Inspector (comma-separated owner emails)
-    owner_emails: str = "r.zradzizamri@gmail.com"
+    owner_emails: str = ""
 
     # Cloudflare R2 (leave empty for private local dev storage)
     r2_endpoint_url: str = ""
