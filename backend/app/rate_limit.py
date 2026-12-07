@@ -5,9 +5,10 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from .auth import get_current_user
 from .config import settings
 from .database import get_db
-from .models import RateLimitHit
+from .models import RateLimitHit, User
 
 
 class SlidingWindowRateLimiter:
@@ -83,5 +84,22 @@ def limit_requests(bucket: str, max_requests: int, window_seconds: int):
             return
         client_ip = extract_client_ip(request)
         rate_limiter.check(db, f"{bucket}:{client_ip}", max_requests, window_seconds)
+
+    return _dependency
+
+
+def limit_user_requests(bucket: str, max_requests: int, window_seconds: int):
+    def _dependency(
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user),
+    ) -> None:
+        if not settings.rate_limit_enabled:
+            return
+        rate_limiter.check(
+            db,
+            f"{bucket}:user:{current_user.id}",
+            max_requests,
+            window_seconds,
+        )
 
     return _dependency

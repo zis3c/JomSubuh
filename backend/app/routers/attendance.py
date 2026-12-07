@@ -23,7 +23,7 @@ from ..models import (
     new_uuid,
 )
 from ..mosque_registry import verify_mosque_coordinates
-from ..rate_limit import limit_requests
+from ..rate_limit import limit_user_requests
 from ..schemas import (
     AttendanceRecordOut,
     CaptureSessionOut,
@@ -51,7 +51,7 @@ router = APIRouter(tags=["attendance"])
 @router.post(
     "/v1/mosques",
     response_model=MosqueOut,
-    dependencies=[Depends(limit_requests("mosques_create", max_requests=20, window_seconds=60))],
+    dependencies=[Depends(limit_user_requests("mosques_create", max_requests=20, window_seconds=60))],
 )
 def create_or_get_mosque(
     body: MosqueCreateRequest,
@@ -140,7 +140,7 @@ def list_my_mosques(
 @router.post(
     "/v1/capture-sessions",
     response_model=CaptureSessionOut,
-    dependencies=[Depends(limit_requests("capture_sessions", max_requests=20, window_seconds=60))],
+    dependencies=[Depends(limit_user_requests("capture_sessions", max_requests=20, window_seconds=60))],
 )
 def create_capture_session(
     body: CaptureSessionRequest,
@@ -210,13 +210,13 @@ async def _mosque_registry_check(mosque: Mosque, now: datetime) -> CheckOutcome:
 @router.post(
     "/v1/attendance/check-in",
     response_model=AttendanceRecordOut,
-    dependencies=[Depends(limit_requests("attendance_finalise", max_requests=15, window_seconds=60))],
+    dependencies=[Depends(limit_user_requests("attendance_finalise", max_requests=15, window_seconds=60))],
 )
 @router.post(
     "/v1/attendance/finalise",
     response_model=AttendanceRecordOut,
     include_in_schema=False,
-    dependencies=[Depends(limit_requests("attendance_finalise", max_requests=15, window_seconds=60))],
+    dependencies=[Depends(limit_user_requests("attendance_finalise", max_requests=15, window_seconds=60))],
 )
 async def check_in_attendance(
     session_id: str = Form(...),

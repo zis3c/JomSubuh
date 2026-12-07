@@ -27,7 +27,7 @@ from ..models import (
     UserSession,
     new_uuid,
 )
-from ..rate_limit import limit_requests
+from ..rate_limit import limit_requests, limit_user_requests
 from ..schemas import (
     AuthResponse,
     GoogleAuthRequest,
@@ -47,7 +47,7 @@ HANDOFF_COOLDOWN_SECONDS = 30
 @router.post(
     "/v1/auth/google",
     response_model=AuthResponse,
-    dependencies=[Depends(limit_requests("auth_google", max_requests=20, window_seconds=60))],
+    dependencies=[Depends(limit_requests("auth_google", max_requests=120, window_seconds=60))],
 )
 def auth_google(
     body: GoogleAuthRequest,
@@ -146,7 +146,7 @@ def auth_logout(
 
 @router.post(
     "/v1/auth/handoff",
-    dependencies=[Depends(limit_requests("auth_handoff", max_requests=5, window_seconds=60))],
+    dependencies=[Depends(limit_user_requests("auth_handoff", max_requests=5, window_seconds=60))],
 )
 def create_login_handoff(
     current_user: User = Depends(get_current_user),
@@ -213,7 +213,7 @@ def create_login_handoff(
     "/v1/auth/handoff/redeem",
     response_model=AuthResponse,
     dependencies=[
-        Depends(limit_requests("auth_handoff_redeem", max_requests=10, window_seconds=60))
+        Depends(limit_requests("auth_handoff_redeem", max_requests=30, window_seconds=60))
     ],
 )
 def redeem_login_handoff(
