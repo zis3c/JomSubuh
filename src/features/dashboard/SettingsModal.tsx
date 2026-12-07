@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, Copy, Database, Download, KeyRound, LogOut, RotateCcw, Search, Smartphone, Trash2, X } from 'lucide-react';
 import { useModalTransition } from '@/utils/useModalTransition';
+import { isStandalonePwa } from '@/utils/pwa';
 import {
   createPwaHandoffCode,
   fetchDeviceSessions,
@@ -69,6 +70,8 @@ export default function SettingsModal({
   const [handoffError, setHandoffError] = useState<string | null>(null);
   const [handoffCopied, setHandoffCopied] = useState(false);
   const [handoffCooldown, setHandoffCooldown] = useState(0);
+  const [handoffExpiresInSec, setHandoffExpiresInSec] = useState(0);
+  const inStandalonePwa = isStandalonePwa();
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [contentHeight, setContentHeight] = useState<number | undefined>(undefined);
 
@@ -107,6 +110,26 @@ export default function SettingsModal({
     const timer = window.setTimeout(() => setHandoffCooldown((s) => s - 1), 1000);
     return () => window.clearTimeout(timer);
   }, [handoffCooldown]);
+
+  useEffect(() => {
+    if (!handoffCode) {
+      setHandoffExpiresInSec(0);
+      return;
+    }
+    const updateExpiry = () => {
+      const remaining = Math.ceil((new Date(handoffCode.expiresAt).getTime() - Date.now()) / 1000);
+      if (remaining <= 0) {
+        setHandoffCode(null);
+        setHandoffExpiresInSec(0);
+        return false;
+      }
+      setHandoffExpiresInSec(remaining);
+      return true;
+    };
+    if (!updateExpiry()) return;
+    const timer = window.setInterval(updateExpiry, 1000);
+    return () => window.clearInterval(timer);
+  }, [handoffCode]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -579,88 +602,99 @@ export default function SettingsModal({
                   </div>
                 </div>
 
-                {/* Group 2: Compact PWA Handoff Code */}
-                <div
-                  className={`rounded-xl border px-3 py-2.5 space-y-2 ${
-                    isLight ? 'bg-slate-50/70 border-slate-200' : 'bg-[#090C0B] border-white/10'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                          isLight
-                            ? 'bg-emerald-50 text-emerald-600'
-                            : 'bg-emerald-500/12 text-emerald-400'
-                        }`}
-                      >
-                        <KeyRound className="w-3.5 h-3.5" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-bold leading-tight">
-                          {lang === 'ms' ? 'Kod Log Masuk PWA' : 'PWA Sign-In Code'}
-                        </p>
-                        <p className="text-[10px] opacity-55 truncate">
-                          {lang === 'ms'
-                            ? 'Kod 5 minit untuk log masuk iOS PWA'
-                            : '5-minute code for iOS PWA sign-in'}
-                        </p>
+                {/* Group 2: Compact PWA Handoff Code (only in browser, hidden inside installed PWA) */}
+                {!inStandalonePwa && (
+                  <div
+                    className={`rounded-xl border px-3 py-2.5 space-y-2 ${
+                      isLight ? 'bg-slate-50/70 border-slate-200' : 'bg-[#090C0B] border-white/10'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                            isLight
+                              ? 'bg-emerald-50 text-emerald-600'
+                              : 'bg-emerald-500/12 text-emerald-400'
+                          }`}
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold leading-tight">
+                            {lang === 'ms' ? 'Kod Log Masuk PWA' : 'PWA Sign-In Code'}
+                          </p>
+                          <p className="text-[10px] opacity-55 truncate">
+                            {lang === 'ms'
+                              ? 'Kod 5 minit untuk log masuk aplikasi PWA'
+                              : '5-minute code for installed PWA sign-in'}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleCreateHandoff()}
-                      disabled={handoffBusy || handoffCooldown > 0}
-                      className={`h-7 px-2.5 rounded-lg border text-[10px] font-semibold shrink-0 transition-colors disabled:opacity-55 disabled:cursor-not-allowed tabular-nums ${
-                        isLight
-                          ? 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50'
-                          : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
-                      }`}
-                    >
-                      {handoffBusy
-                        ? '...'
-                        : handoffCooldown > 0
-                        ? `${handoffCooldown}s`
-                        : lang === 'ms'
-                        ? 'Jana Kod'
-                        : 'Generate'}
-                    </button>
-                  </div>
-                  {handoffCode && (
-                    <div
-                      className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 ${
-                        isLight
-                          ? 'bg-white border-slate-200'
-                          : 'bg-[#111615] border-white/10'
-                      }`}
-                    >
-                      <span className="font-mono text-base font-bold tracking-[0.22em] text-emerald-500 tabular-nums">
-                        {handoffCode.code}
-                      </span>
                       <button
                         type="button"
-                        onClick={() => void handleCopyHandoff()}
-                        className={`h-7 px-2.5 rounded-md border text-[10px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
+                        onClick={() => void handleCreateHandoff()}
+                        disabled={handoffBusy || handoffCooldown > 0}
+                        className={`h-7 px-2.5 rounded-lg border text-[10px] font-semibold shrink-0 transition-colors disabled:opacity-55 disabled:cursor-not-allowed tabular-nums ${
                           isLight
-                            ? 'border-slate-200 hover:bg-slate-50'
-                            : 'border-white/10 hover:bg-white/[0.06]'
+                            ? 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50'
+                            : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
                         }`}
                       >
-                        <Copy className="w-3 h-3" />
-                        {handoffCopied
+                        {handoffBusy
+                          ? '...'
+                          : handoffCooldown > 0
                           ? lang === 'ms'
-                            ? 'Disalin'
-                            : 'Copied'
+                            ? `Tunggu ${handoffCooldown}s`
+                            : `Wait ${handoffCooldown}s`
                           : lang === 'ms'
-                          ? 'Salin'
-                          : 'Copy'}
+                          ? 'Jana Kod'
+                          : 'Generate'}
                       </button>
                     </div>
-                  )}
-                  {handoffError && (
-                    <p className="text-[10px] font-semibold text-amber-500">{handoffError}</p>
-                  )}
-                </div>
+                    {handoffCode && (
+                      <div
+                        className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 ${
+                          isLight
+                            ? 'bg-white border-slate-200'
+                            : 'bg-[#111615] border-white/10'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <span className="font-mono text-base font-bold tracking-[0.22em] text-emerald-500 tabular-nums block leading-tight">
+                            {handoffCode.code}
+                          </span>
+                          <span className="text-[10px] opacity-55 tabular-nums">
+                            {lang === 'ms' ? 'Tamat dalam' : 'Expires in'}{' '}
+                            {Math.floor(handoffExpiresInSec / 60)}:
+                            {String(handoffExpiresInSec % 60).padStart(2, '0')}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyHandoff()}
+                          className={`h-7 px-2.5 rounded-md border text-[10px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
+                            isLight
+                              ? 'border-slate-200 hover:bg-slate-50'
+                              : 'border-white/10 hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <Copy className="w-3 h-3" />
+                          {handoffCopied
+                            ? lang === 'ms'
+                              ? 'Disalin'
+                              : 'Copied'
+                            : lang === 'ms'
+                            ? 'Salin'
+                            : 'Copy'}
+                        </button>
+                      </div>
+                    )}
+                    {handoffError && (
+                      <p className="text-[10px] font-semibold text-amber-500">{handoffError}</p>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-4">

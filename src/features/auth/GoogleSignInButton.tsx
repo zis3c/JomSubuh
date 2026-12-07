@@ -5,6 +5,7 @@ import {
   redeemPwaHandoffCode,
   type AuthUser,
 } from '@/services/apiClient';
+import { isStandalonePwa } from '@/utils/pwa';
 
 interface GoogleSignInButtonProps {
   onSuccess: (user: AuthUser) => void;
@@ -67,12 +68,10 @@ export default function GoogleSignInButton({
   const [handoffCode, setHandoffCode] = useState('');
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [handoffError, setHandoffError] = useState<string | null>(null);
-  const isIosStandalone =
-    typeof window !== 'undefined' &&
-    Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
+  const isStandalone = isStandalonePwa();
 
   useEffect(() => {
-    if (!clientId || !btnRef.current || isIosStandalone) return;
+    if (!clientId || !btnRef.current || isStandalone) return;
 
     const initGis = () => {
       if (!window.google?.accounts?.id || !btnRef.current) return;
@@ -131,7 +130,7 @@ export default function GoogleSignInButton({
     document.head.appendChild(script);
 
     return () => script.removeEventListener('load', initGis);
-  }, [clientId, isIosStandalone, isLight, mode]);
+  }, [clientId, isStandalone, isLight, mode]);
 
   const handleDevSignIn = async () => {
     setLoading(true);
@@ -204,7 +203,7 @@ export default function GoogleSignInButton({
       ? 'Log Masuk'
       : 'Sign In';
 
-  if (isIosStandalone) {
+  if (isStandalone) {
     return (
       <>
         <button
@@ -266,8 +265,8 @@ export default function GoogleSignInButton({
                   </h3>
                   <p className="text-[11px] opacity-60 mt-1">
                     {lang === 'ms'
-                      ? 'PWA iOS tidak menyokong Google Sign-In. Jana kod sekali guna di Safari.'
-                      : 'iOS PWA does not support Google Sign-In. Generate a one-time code in Safari.'}
+                      ? 'Aplikasi PWA menggunakan kod sekali guna daripada pelayar utama anda.'
+                      : 'Installed PWA uses a one-time code from your main browser.'}
                   </p>
                 </div>
                 <button
