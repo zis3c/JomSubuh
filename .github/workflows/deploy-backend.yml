@@ -4,8 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - 'backend/**'
-      - '.github/workflows/deploy-backend.yml'
+      - 'backend/app/**'
+      - 'backend/migrations/**'
+      - 'backend/requirements.txt'
+      - 'backend/alembic.ini'
+      - 'backend/Dockerfile'
   workflow_dispatch:
 
 permissions:
