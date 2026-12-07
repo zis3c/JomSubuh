@@ -379,11 +379,11 @@ def test_client_error_reporting_endpoint():
 
 
 def _submit_with_enforced_window(monkeypatch, email: str, jakim_window, color):
-    import app.main as main_module
+    import app.routers.attendance as attendance_module
     from app.config import settings
 
     monkeypatch.setattr(settings, "enforce_subuh_window", True)
-    monkeypatch.setattr(main_module, "fetch_jakim_subuh_window", lambda *args: jakim_window)
+    monkeypatch.setattr(attendance_module, "fetch_jakim_subuh_window", lambda *args: jakim_window)
 
     headers = login_dev_google(email)
     mosque_id = client.post(
@@ -454,12 +454,12 @@ def test_subuh_window_enforcement_fails_closed_when_jakim_unavailable(monkeypatc
 
 
 def _submit_with_registry(monkeypatch, email: str, registry_result, color):
-    import app.main as main_module
+    import app.routers.attendance as attendance_module
     from app.config import settings
 
     monkeypatch.setattr(settings, "require_mosque_registry_verification", True)
     monkeypatch.setattr(
-        main_module,
+        attendance_module,
         "verify_mosque_coordinates",
         lambda *args: registry_result,
     )
