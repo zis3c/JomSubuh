@@ -53,7 +53,7 @@ export default function DashboardHeader({
           title={lang === 'ms' ? 'Kembali ke halaman utama' : 'Back to home'}
           className="flex items-center gap-2 hover:opacity-85 transition-opacity shrink-0"
         >
-          <img src="/icon.svg" alt="JomSubuh" className="w-8 h-8 rounded-lg shrink-0" />
+          <img src="/icon.svg" alt="JomSubuh" className="w-7 h-7 rounded-lg shrink-0" />
           <span className="hidden min-[400px]:inline font-bold text-sm tracking-tight">
             Jom<span className="text-emerald-500">Subuh</span>
           </span>
