@@ -2,10 +2,10 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import Lenis from 'lenis';
 import { WifiOff } from 'lucide-react';
 import LandingPage from '@/features/landing/LandingPage';
+import ErrorPage from '@/components/ErrorPage';
 import { fetchCurrentUser, type AuthUser } from '@/services/apiClient';
 
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'));
-const ErrorPage = lazy(() => import('@/components/ErrorPage'));
 
 const VIEW_KEY = 'jomsubuh_active_view';
 const CACHED_USER_KEY = 'jomsubuh_cached_user';
