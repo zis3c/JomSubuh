@@ -745,7 +745,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
     assert mosque_res.status_code == 200
     mosque_id = mosque_res.json()["id"]
 
-    # 1. Cross-user capture session hijack must be rejected (404)
+    # Cross-user capture session hijack must be rejected (404)
     cap_a = client.post("/v1/capture-sessions", headers=user_a, json={"mosque_id": mosque_id}).json()
     hijack = client.post(
         "/v1/attendance/check-in",
@@ -755,7 +755,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
     )
     assert hijack.status_code == 404
 
-    # 2. Wrong nonce must be rejected (400)
+    # Wrong nonce must be rejected (400)
     wrong_nonce = client.post(
         "/v1/attendance/check-in",
         headers=user_a,
@@ -764,7 +764,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
     )
     assert wrong_nonce.status_code == 400
 
-    # 3. Expired capture session must be rejected (400)
+    # Expired capture session must be rejected (400)
     with SessionLocal() as db:
         row = db.get(CaptureSession, cap_a["session_id"])
         assert row is not None
@@ -779,7 +779,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
     )
     assert expired.status_code == 400
 
-    # 4. Geofence boundary: ~220m away -> pending_review (warn); ~1km away -> rejected (fail)
+    # Geofence boundary: ~220m away -> pending_review (warn); ~1km away -> rejected (fail)
     cap_warn = client.post("/v1/capture-sessions", headers=user_a, json={"mosque_id": mosque_id}).json()
     warn_res = client.post(
         "/v1/attendance/check-in",
@@ -800,7 +800,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
     assert fail_res.status_code == 200
     assert fail_res.json()["status"] == "rejected"
 
-    # 5. Zero-retention: raw image endpoint must return 404 when store_raw_evidence is False
+    # Zero-retention: raw image endpoint must return 404 when store_raw_evidence is False
     monkeypatch.setattr(settings, "store_raw_evidence", False)
     img_res = client.get(f"/v1/attendance/{warn_res.json()['id']}/image", headers=user_a)
     assert img_res.status_code == 404

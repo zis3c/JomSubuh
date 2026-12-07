@@ -44,7 +44,7 @@ def run_stress():
     mosque_count = min(user_count, concurrency)
 
     with TestClient(app) as client:
-        # 1. Seed users and long-name mosques.
+        # Seed users and long-name mosques.
         t0 = time.perf_counter()
         tokens: list[str] = []
         mosque_ids: list[str] = []
@@ -74,7 +74,7 @@ def run_stress():
 
         seed_sec = time.perf_counter() - t0
 
-        # 2. Concurrent Subuh check-ins.
+        # Concurrent Subuh check-ins.
         def worker(idx: int) -> tuple[int, float]:
             tok = tokens[idx]
             mid = mosque_ids[idx]
@@ -106,7 +106,7 @@ def run_stress():
         latencies = sorted(ms for _, ms in results)
         p95_ms = latencies[int(len(latencies) * 0.95) - 1]
 
-        # 3. Owner overview query with all users.
+        # Owner overview query with all users.
         owner_tok = client.post(
             "/v1/auth/google", json={"credential": "dev:owner@example.com"}
         ).json()["access_token"]

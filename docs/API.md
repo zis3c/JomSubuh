@@ -17,16 +17,16 @@ JWTs contain `sub`, `email`, `ver` (token version), `jti` (device session), `iat
 
 | Endpoint | Limit |
 | :--- | :--- |
-| `POST /v1/auth/google` | 20 requests per minute per IP |
-| `POST /v1/auth/handoff` | 5 requests per minute per IP |
-| `POST /v1/auth/handoff/redeem` | 10 requests per minute per IP |
-| `POST /v1/mosques` | 20 requests per minute per IP |
-| `POST /v1/capture-sessions` | 20 requests per minute per IP |
-| `POST /v1/attendance/finalise` | 15 requests per minute per IP |
-| `POST /v1/attendance/check-in` | 15 requests per minute per IP |
+| `POST /v1/auth/google` | 120 requests per minute per IP |
+| `POST /v1/auth/handoff` | 5 requests per minute per user |
+| `POST /v1/auth/handoff/redeem` | 30 requests per minute per IP |
+| `POST /v1/mosques` | 20 requests per minute per user |
+| `POST /v1/capture-sessions` | 20 requests per minute per user |
+| `POST /v1/attendance/finalise` | 15 requests per minute per user |
+| `POST /v1/attendance/check-in` | 15 requests per minute per user |
 | `POST /v1/client-errors` | 30 requests per minute per IP |
 
-Limits are stored in the database and shared across workers. When behind Cloudflare or a reverse proxy, set `TRUST_PROXY_HEADERS=true` so the real client IP is used.
+Limits are stored in the database and shared across workers. Authenticated endpoints use a per-user bucket so a group sharing one mosque Wi-Fi does not exhaust the same limit. Login, handoff redemption, and client errors use the client IP. When behind Cloudflare or a reverse proxy, set `TRUST_PROXY_HEADERS=true` so the real client IP is used.
 
 ## Auth
 

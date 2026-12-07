@@ -8,12 +8,16 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+[![CI](https://github.com/zis3c/JomSubuh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zis3c/JomSubuh/actions/workflows/ci.yml)
+[![Security](https://github.com/zis3c/JomSubuh/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/zis3c/JomSubuh/actions/workflows/security.yml)
 
 <p align="center">
   <img src="./public/icon.svg" alt="JomSubuh" width="96" />
 </p>
 
 JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **any surau or mosque chosen by the user**. Prayer times come from JAKIM, nearby mosques are discovered through OpenStreetMap, and attendance evidence is verified by a FastAPI backend. The project is open source under the MIT License.
+
+**Live app:** [jomsubuh.zis3c.dev](https://jomsubuh.zis3c.dev)
 
 > [!IMPORTANT]
 > JomSubuh is an independent project. It is not an official JAKIM app, not an official portal of any mosque, and is not endorsed by any university. Prayer times come from the JAKIM API and mosque data comes from OpenStreetMap.

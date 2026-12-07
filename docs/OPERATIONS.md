@@ -57,6 +57,16 @@ gh secret set CLOUDFLARE_API_TOKEN --repo zis3c/JomSubuh
 
 The workflow stops with a clear error when a Cloudflare credential is missing.
 
+The `Deploy backend` workflow runs for changes under `backend/app`, `backend/migrations`, `backend/requirements.txt`, `backend/alembic.ini`, or `backend/Dockerfile`. It needs these repository secrets:
+
+| Secret | Purpose |
+| :--- | :--- |
+| `VPS_HOST` | Backend server address. |
+| `VPS_USER` | SSH user with permission to run Docker Compose. |
+| `VPS_SSH_KEY` | Private SSH key for that user. |
+
+The job backs up PostgreSQL, copies the runtime files, rebuilds the API image, restarts the API, waits for `/health`, and reconnects Caddy. Test and documentation changes do not trigger it. Both deployment jobs use the GitHub `production` environment, so each deployment creates an environment record in GitHub. That history is expected.
+
 ## Deploy backend
 
 ### Docker and PostgreSQL
@@ -126,13 +136,15 @@ Never log request bodies, cookies, authorization headers, or evidence images.
 
 | Endpoint | Limit |
 | :--- | :--- |
-| `POST /v1/auth/google` | 20/min per IP |
-| `POST /v1/mosques` | 20/min per IP |
-| `POST /v1/capture-sessions` | 20/min per IP |
-| `POST /v1/attendance/finalise` and `/check-in` | 15/min per IP |
+| `POST /v1/auth/google` | 120/min per IP |
+| `POST /v1/auth/handoff` | 5/min per user |
+| `POST /v1/auth/handoff/redeem` | 30/min per IP |
+| `POST /v1/mosques` | 20/min per user |
+| `POST /v1/capture-sessions` | 20/min per user |
+| `POST /v1/attendance/finalise` and `/check-in` | 15/min per user |
 | `POST /v1/client-errors` | 30/min per IP |
 
-Limits are database-backed and shared across workers. Set `TRUST_PROXY_HEADERS=true` only when a trusted proxy overwrites the forwarding headers.
+Limits are database-backed and shared across workers. Authenticated endpoints use per-user buckets so a mosque Wi-Fi NAT does not put every user in one bucket. Set `TRUST_PROXY_HEADERS=true` only when a trusted proxy overwrites the forwarding headers.
 
 ## Data and privacy
 
