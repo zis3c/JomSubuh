@@ -37,6 +37,8 @@ def compute_ahash_hex(data: bytes) -> str | None:
     """Computes a 64-bit average perceptual hash (16 hex chars) for soft duplicate detection."""
     try:
         with Image.open(io.BytesIO(data)) as img:
+            if img.format == "JPEG":
+                img.draft("RGB", (8, 8))
             gray = img.convert("L").resize((8, 8), Image.Resampling.LANCZOS)
             get_pixels = getattr(gray, "get_flattened_data", None) or gray.getdata
             pixels = list(get_pixels())
