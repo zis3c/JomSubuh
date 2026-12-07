@@ -16,6 +16,7 @@ BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000").rstrip("/")
 USER_COUNT = int(os.environ.get("LOAD_USERS", "200"))
 IMAGE_WIDTH = int(os.environ.get("LOAD_IMAGE_WIDTH", "1280"))
 IMAGE_HEIGHT = int(os.environ.get("LOAD_IMAGE_HEIGHT", "960"))
+START_SPACING_MS = int(os.environ.get("LOAD_START_SPACING_MS", "0"))
 
 
 def make_photo(seed: int) -> bytes:
@@ -91,8 +92,13 @@ async def main() -> None:
             except Exception as exc:
                 return type(exc).__name__, (time.perf_counter() - request_started) * 1000, str(exc)[:120]
 
+        async def delayed_check_in(index: int):
+            if START_SPACING_MS:
+                await asyncio.sleep(index * START_SPACING_MS / 1000)
+            return await check_in(index)
+
         started = time.perf_counter()
-        results = await asyncio.gather(*(check_in(i) for i in range(USER_COUNT)))
+        results = await asyncio.gather(*(delayed_check_in(i) for i in range(USER_COUNT)))
         wall_ms = (time.perf_counter() - started) * 1000
 
     ok = sum(1 for status, _, _ in results if status == 200)

@@ -105,7 +105,7 @@ The frontend does not persist the session token in `localStorage`. It uses the `
 
 The reference VPS has 2 vCPU and 1.9 GB RAM. A 1280px client capture keeps uploads near 0.3-0.7 MB and protects the server from full phone-camera images.
 
-200 simultaneous photo check-ins are not supported on that host. A staging load test with 200 concurrent 1280x960 images completed 46 check-ins before timeouts. Scale to more vCPU and workers, or queue verification asynchronously, before promising simultaneous photo uploads at that level. Spread across the 15-minute Subuh window, the same host has more headroom.
+Exact 200-way simultaneous photo uploads are not realistic and not supported on that host. A staging test with 200 requests started 50ms apart completed 200/200 check-ins in 10 seconds with p95 234ms on one worker. The same test with all 200 requests at once completed only 46/200 before timeouts. Treat the practical target as 200 users spread across the Subuh window, not 200 users uploading in the same instant.
 
 ## Third parties
 
