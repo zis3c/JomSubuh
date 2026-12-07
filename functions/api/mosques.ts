@@ -4,6 +4,11 @@ const OVERPASS_MIRRORS = [
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
+const BASE_HEADERS = {
+  'content-type': 'application/json',
+  'x-content-type-options': 'nosniff',
+};
+
 export const onRequestGet: PagesFunction = async ({ request }) => {
   const url = new URL(request.url);
   const lat = Number(url.searchParams.get('lat'));
@@ -13,7 +18,7 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
     return new Response(JSON.stringify({ error: 'Invalid lat/lng' }), {
       status: 400,
-      headers: { 'content-type': 'application/json' },
+      headers: { ...BASE_HEADERS, 'cache-control': 'no-store' },
     });
   }
 
@@ -27,6 +32,7 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
           method: 'POST',
           headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8' },
           body,
+          signal: AbortSignal.timeout(6500),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -36,14 +42,14 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
     return new Response(JSON.stringify(data), {
       status: 200,
       headers: {
-        'content-type': 'application/json',
-        'cache-control': 'public, max-age=120',
+        ...BASE_HEADERS,
+        'cache-control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=60',
       },
     });
   } catch {
     return new Response(JSON.stringify({ elements: [] }), {
       status: 200,
-      headers: { 'content-type': 'application/json' },
+      headers: { ...BASE_HEADERS, 'cache-control': 'no-store' },
     });
   }
 };

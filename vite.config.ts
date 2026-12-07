@@ -78,7 +78,7 @@ function securityHeadersPlugin(apiOrigin: string): Plugin {
     '  X-Content-Type-Options: nosniff',
     '  X-Frame-Options: DENY',
     '  Referrer-Policy: strict-origin-when-cross-origin',
-    '  Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=()',
+    '  Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=(), usb=()',
     '  Cross-Origin-Opener-Policy: same-origin-allow-popups',
     '  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload',
     `  Content-Security-Policy: ${csp}`,
