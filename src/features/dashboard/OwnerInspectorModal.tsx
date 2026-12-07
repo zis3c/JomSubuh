@@ -484,9 +484,9 @@ export default function OwnerInspectorModal({
                     <div
                       className={`rounded-xl border p-3.5 space-y-2.5 text-xs animate-fade-in ${boxClass}`}
                     >
-                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-current/10">
-                        <span className="font-bold text-emerald-500 flex items-center gap-1.5">
-                          <ShieldCheck className="w-3.5 h-3.5" />
+                      <div className="flex items-center gap-1.5 pb-3 border-b border-current/10">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <span className="font-bold text-emerald-500 leading-none">
                           {tab === 'activity'
                             ? lang === 'ms'
                               ? 'Diagnostik Pengesahan'
@@ -495,16 +495,6 @@ export default function OwnerInspectorModal({
                             ? 'Butiran Pengguna'
                             : 'User Details'}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedUser(null);
-                            setSelectedActivity(null);
-                          }}
-                          className="text-[11px] opacity-60 hover:opacity-100"
-                        >
-                          ✕
-                        </button>
                       </div>
 
                       {tab === 'users' && selectedUser && (
