@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { KeyRound } from 'lucide-react';
 import {
   loginWithGoogleCredential,
   redeemPwaHandoffCode,
@@ -218,25 +219,8 @@ export default function GoogleSignInButton({
               : 'bg-[#111615] hover:bg-white/[0.08] border-white/15 text-zinc-100'
           }`}
         >
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.8c2.2-2 3.6-5 3.6-8.8z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.2 0 6-1.1 8-2.9l-3.8-3c-1.1.7-2.5 1.2-4.2 1.2-3.2 0-6-2.2-7-5.1H1.1v3.1C3.1 21.3 7.2 24 12 24z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.1C.4 8.3 0 10.1 0 12s.4 3.7 1.1 5.3L5 14.2z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.2 0 3.1 2.7 1.1 6.7L5 9.8c1-2.9 3.8-5 7-5z"
-            />
-          </svg>
-          <span>{label}</span>
+          <KeyRound className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+          <span>{lang === 'ms' ? 'Log Masuk PWA' : 'PWA Sign In'}</span>
         </button>
         {errorPopover}
         {handoffOpen &&
