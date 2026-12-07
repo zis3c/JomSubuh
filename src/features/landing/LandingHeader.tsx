@@ -53,7 +53,7 @@ export default function LandingHeader({
           }}
           className="flex items-center gap-2 justify-self-start"
         >
-          <img src="/icon.svg" alt="JomSubuh" className="w-6 h-6 rounded-md shrink-0" />
+          <img src="/icon.svg" alt="JomSubuh" className="w-7 h-7 rounded-lg shrink-0" />
           <span className="hidden sm:inline font-bold text-sm tracking-tight">
             Jom<span className="text-emerald-500">Subuh</span>
           </span>
