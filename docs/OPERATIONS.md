@@ -20,6 +20,7 @@ This runbook covers deployment, migrations, monitoring, backups, and incidents f
 - `GOOGLE_CLIENT_ID` matches the frontend `VITE_GOOGLE_CLIENT_ID`.
 - `CORS_ORIGINS` and `TRUSTED_HOSTS` are exact production values.
 - `TRUST_PROXY_HEADERS=true` only behind a trusted proxy.
+- Caddy accepts origin traffic only from the current Cloudflare IP ranges. Run `deploy/vps/update-cloudflare-allowlist.sh` weekly so certificate renewal and normal Cloudflare traffic keep working.
 - `ENFORCE_SUBUH_WINDOW=true`.
 - `SESSION_COOKIE_SECURE=true`.
 - `SESSION_COOKIE_SAMESITE=none` only when frontend and API are on different sites.
