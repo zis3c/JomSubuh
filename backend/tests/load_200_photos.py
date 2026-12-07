@@ -14,8 +14,8 @@ from PIL import Image
 
 BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000").rstrip("/")
 USER_COUNT = int(os.environ.get("LOAD_USERS", "200"))
-IMAGE_WIDTH = int(os.environ.get("LOAD_IMAGE_WIDTH", "1600"))
-IMAGE_HEIGHT = int(os.environ.get("LOAD_IMAGE_HEIGHT", "1200"))
+IMAGE_WIDTH = int(os.environ.get("LOAD_IMAGE_WIDTH", "1280"))
+IMAGE_HEIGHT = int(os.environ.get("LOAD_IMAGE_HEIGHT", "960"))
 
 
 def make_photo(seed: int) -> bytes:

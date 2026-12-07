@@ -167,8 +167,11 @@ export default function SubuhCheckInModal({
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
 
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
+    const sourceWidth = video.videoWidth || 1280;
+    const sourceHeight = video.videoHeight || 720;
+    const captureScale = Math.min(1, 1280 / Math.max(sourceWidth, sourceHeight));
+    canvas.width = Math.round(sourceWidth * captureScale);
+    canvas.height = Math.round(sourceHeight * captureScale);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -184,7 +187,7 @@ export default function SubuhCheckInModal({
         setSha256(digest);
       },
       'image/jpeg',
-      0.88
+      0.82
     );
   };
 

@@ -101,6 +101,12 @@ The frontend does not persist the session token in `localStorage`. It uses the `
 - GitHub Actions runs frontend typecheck, unit tests, build, Playwright e2e, backend tests, and Ruff.
 - `.github/workflows/uptime.yml` checks a configured production URL.
 
+## Capacity
+
+The reference VPS has 2 vCPU and 1.9 GB RAM. A 1280px client capture keeps uploads near 0.3-0.7 MB and protects the server from full phone-camera images.
+
+200 simultaneous photo check-ins are not supported on that host. A staging load test with 200 concurrent 1280x960 images completed 46 check-ins before timeouts. Scale to more vCPU and workers, or queue verification asynchronously, before promising simultaneous photo uploads at that level. Spread across the 15-minute Subuh window, the same host has more headroom.
+
 ## Third parties
 
 - **JAKIM:** `https://api.waktusolat.app` for zone detection and prayer times.
