@@ -78,7 +78,7 @@ function securityHeadersPlugin(apiOrigin: string): Plugin {
     "style-src 'self' 'unsafe-inline' https://accounts.google.com",
     "font-src 'self' data:",
     "img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org",
-    `connect-src 'self' ${apiOrigin} https://accounts.google.com https://www.googleapis.com https://api.waktusolat.app https://overpass.private.coffee https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://nominatim.openstreetmap.org https://cloudflareinsights.com`,
+    `connect-src 'self' ${apiOrigin} https://accounts.google.com https://www.googleapis.com https://api.waktusolat.app https://ovp.dresel.systems https://maps.vk.com https://overpass.private.coffee https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://nominatim.openstreetmap.org https://cloudflareinsights.com`,
     'frame-src https://accounts.google.com',
     "frame-ancestors 'none'",
     "object-src 'none'",
@@ -153,8 +153,16 @@ export default defineConfig(({ mode }) => {
     host: true,
     port: 5173,
     strictPort: true,
+    proxy: {
+      '/api/mosques': { target: 'https://jomsubuh.tech', changeOrigin: true },
+    },
     watch: {
       ignored: ['**/video/**', '**/backend/**', '**/dist/**', '**/test-results/**'],
+    },
+  },
+  preview: {
+    proxy: {
+      '/api/mosques': { target: 'https://jomsubuh.tech', changeOrigin: true },
     },
   },
   plugins: [

@@ -1,8 +1,9 @@
 const OVERPASS_MIRRORS = [
+  // Asia extract: fast and free; global mirrors below are backups.
+  'https://ovp.dresel.systems/api-as/interpreter',
+  'https://maps.vk.com/osm/tools/overpass/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
 const BASE_HEADERS = {
@@ -18,11 +19,11 @@ const OUTBOUND_HEADERS = {
 const RESULT_CACHE = 'jomsubuh-mosques';
 const RATE_LIMIT_CACHE = 'jomsubuh-rate-limit';
 const RATE_LIMIT_PER_MINUTE = 60;
-const OVERPASS_TIMEOUT_MS = 5500;
+const OVERPASS_TIMEOUT_MS = 9000;
 
 function resultCacheKey(lat: number, lng: number, radius: number): Request {
-  const rLat = (Math.round(lat * 1000) / 1000).toFixed(3);
-  const rLng = (Math.round(lng * 1000) / 1000).toFixed(3);
+  const rLat = lat.toFixed(2);
+  const rLng = lng.toFixed(2);
   const rRadius = Math.ceil(radius / 500) * 500;
   return new Request(`https://jomsubuh.internal/mosques/${rLat}/${rLng}/${rRadius}`);
 }
@@ -93,7 +94,7 @@ async function queryPhotonFallback(
     queries.map(async (q) => {
       const res = await fetch(
         `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&bbox=${encodeURIComponent(bbox)}&limit=20`,
-        { headers: OUTBOUND_HEADERS, signal: AbortSignal.timeout(3500) }
+        { headers: OUTBOUND_HEADERS, signal: AbortSignal.timeout(2500) }
       );
       if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
       return (await res.json()) as {
@@ -104,6 +105,10 @@ async function queryPhotonFallback(
       };
     })
   );
+
+  if (results.every((r) => r.status === 'rejected')) {
+    throw new Error('Photon unavailable');
+  }
 
   const elements: OverpassElement[] = [];
   const seen = new Set<string>();
@@ -167,9 +172,10 @@ export const onRequestGet = async ({ request }: { request: Request }): Promise<R
     });
   }
 
-  const query = `[out:json][timeout:7];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng});relation["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng}););out center 40;`;
+  const query = `[out:json][timeout:9];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng});relation["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng}););out center 40;`;
   const body = `data=${encodeURIComponent(query)}`;
 
+  let overpassAnswered = false;
   try {
     const data = await Promise.any(
       OVERPASS_MIRRORS.map(async (mirror) => {
@@ -188,6 +194,7 @@ export const onRequestGet = async ({ request }: { request: Request }): Promise<R
         return json;
       })
     );
+    overpassAnswered = true;
     if (data.elements && data.elements.length > 0) {
       return cacheResult(cache, key, JSON.stringify(data), 300);
     }
@@ -197,16 +204,13 @@ export const onRequestGet = async ({ request }: { request: Request }): Promise<R
 
   try {
     const fallbackElements = await queryPhotonFallback(lat, lng, radius);
-    if (fallbackElements.length > 0) {
-      return cacheResult(cache, key, JSON.stringify({ elements: fallbackElements }), 120);
+    if (fallbackElements.length === 0 && !overpassAnswered) {
+      throw new Error('No source answered');
     }
-    return new Response(JSON.stringify({ elements: [] }), {
-      status: 200,
-      headers: { ...BASE_HEADERS, 'cache-control': 'no-store' },
-    });
+    return cacheResult(cache, key, JSON.stringify({ elements: fallbackElements }), 120);
   } catch {
-    return new Response(JSON.stringify({ elements: [] }), {
-      status: 200,
+    return new Response(JSON.stringify({ error: 'Upstream unavailable' }), {
+      status: 502,
       headers: { ...BASE_HEADERS, 'cache-control': 'no-store' },
     });
   }

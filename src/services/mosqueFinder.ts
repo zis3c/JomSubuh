@@ -129,16 +129,17 @@ interface OverpassElement {
 }
 
 const OVERPASS_MIRRORS = [
+  // Asia extract: fast and free; global mirrors below are backups.
+  'https://ovp.dresel.systems/api-as/interpreter',
+  'https://maps.vk.com/osm/tools/overpass/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
 async function queryOverpassMirror(
   endpoint: string,
   body: string,
-  timeoutMs = 5500
+  timeoutMs = 9000
 ): Promise<{ elements?: OverpassElement[] }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -150,7 +151,9 @@ async function queryOverpassMirror(
       signal: controller.signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return (await res.json()) as { elements?: OverpassElement[] };
+    const json = (await res.json()) as { elements?: OverpassElement[] };
+    if (!Array.isArray(json.elements)) throw new Error('Invalid Overpass payload');
+    return json;
   } finally {
     clearTimeout(timer);
   }
@@ -196,6 +199,12 @@ export async function findNearbyMosques(
   }
 }
 
+function fallbackToCachedMosque(): NearbyMosque[] {
+  const cached = loadCachedMosque();
+  if (cached) return [cached];
+  throw new Error('Peta berdekatan sedang sibuk. Sila cuba sebentar lagi.');
+}
+
 async function fetchNearbyMosquesUncached(
   qLat: number,
   qLng: number,
@@ -204,44 +213,42 @@ async function fetchNearbyMosquesUncached(
   radiusMeters: number
 ): Promise<NearbyMosque[]> {
   let data: { elements?: OverpassElement[] } | null = null;
-  let proxyAnswered = false;
+  let proxyRateLimited = false;
 
   // Try Cloudflare Pages Function edge proxy first (zero CORS, fastest on production)
   try {
     const proxyController = new AbortController();
-    const proxyTimer = setTimeout(() => proxyController.abort(), 11000);
+    const proxyTimer = setTimeout(() => proxyController.abort(), 15000);
     const proxyRes = await fetch(
       `/api/mosques?lat=${encodeURIComponent(qLat)}&lng=${encodeURIComponent(qLng)}&radius=${radiusMeters}`,
       { signal: proxyController.signal }
     ).finally(() => clearTimeout(proxyTimer));
+    proxyRateLimited = proxyRes.status === 429;
     if (proxyRes.ok) {
       const contentType = proxyRes.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
-        data = (await proxyRes.json()) as { elements?: OverpassElement[] };
-        proxyAnswered = Array.isArray(data.elements) && data.elements.length > 0;
+        const parsed = (await proxyRes.json()) as { elements?: OverpassElement[] };
+        if (Array.isArray(parsed.elements)) data = parsed;
       }
     }
   } catch {
-    // Fallback to direct Overpass mirrors (e.g., during local Vite dev)
+    // Fall back to direct Overpass mirrors (e.g., during local Vite dev)
   }
 
-  if (!proxyAnswered) {
-    const query = `[out:json][timeout:6];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng});relation["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng}););out center 40;`;
+  if (!data && proxyRateLimited) {
+    return fallbackToCachedMosque();
+  }
+
+  if (!data) {
+    const query = `[out:json][timeout:9];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng});relation["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng}););out center 40;`;
     const body = `data=${encodeURIComponent(query)}`;
 
     try {
       data = await Promise.any(
-        OVERPASS_MIRRORS.map((url) => queryOverpassMirror(url, body, 5500))
+        OVERPASS_MIRRORS.map((url) => queryOverpassMirror(url, body, 9000))
       );
     } catch {
-      // Return cached mosque if available before throwing
-      try {
-        const cached = localStorage.getItem('jomsubuh_last_mosque');
-        if (cached) return [JSON.parse(cached) as NearbyMosque];
-      } catch {
-        // Ignore
-      }
-      throw new Error('Peta berdekatan sedang sibuk. Sila cuba sebentar lagi.');
+      return fallbackToCachedMosque();
     }
   }
 
