@@ -165,11 +165,12 @@ export async function findNearbyMosques(
   radiusMeters = 2500
 ): Promise<NearbyMosque[]> {
   let data: { elements?: OverpassElement[] } | null = null;
+  let rateLimited = false;
 
   // Try Cloudflare Pages Function edge proxy first (zero CORS, fastest on production)
   try {
     const proxyController = new AbortController();
-    const proxyTimer = setTimeout(() => proxyController.abort(), 9500);
+    const proxyTimer = setTimeout(() => proxyController.abort(), 12000);
     const proxyRes = await fetch(
       `/api/mosques?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&radius=${radiusMeters}`,
       { signal: proxyController.signal }
@@ -179,9 +180,15 @@ export async function findNearbyMosques(
       if (contentType.includes('application/json')) {
         data = (await proxyRes.json()) as { elements?: OverpassElement[] };
       }
+    } else if (proxyRes.status === 429) {
+      rateLimited = true;
     }
   } catch {
     // Fallback to direct Overpass mirrors (e.g., during local Vite dev)
+  }
+
+  if (rateLimited) {
+    throw new Error('Terlalu banyak permintaan. Sila cuba sebentar lagi.');
   }
 
   if (!data || !Array.isArray(data.elements) || data.elements.length === 0) {

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy import desc, select, update
+from sqlalchemy import desc, func, select, update
 from sqlalchemy.orm import Session, selectinload
 from starlette.concurrency import run_in_threadpool
 
@@ -78,6 +78,15 @@ def create_or_get_mosque(
             location_source=existing.location_source,
         )
 
+    mosque_count = db.scalar(
+        select(func.count()).select_from(Mosque).where(Mosque.created_by_user_id == current_user.id)
+    )
+    if (mosque_count or 0) >= settings.max_mosques_per_user:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Mosque limit reached. Reuse a saved mosque instead.",
+        )
+
     registry_status: str | None = None
     registry_checked_at: datetime | None = None
     if settings.require_mosque_registry_verification:
@@ -91,7 +100,7 @@ def create_or_get_mosque(
         mosque_type=body.mosque_type,
         latitude=body.latitude,
         longitude=body.longitude,
-        geofence_radius_m=body.geofence_radius_m,
+        geofence_radius_m=settings.default_geofence_radius_m,
         location_source=body.location_source,
         registry_status=registry_status,
         registry_checked_at=registry_checked_at,
@@ -343,7 +352,7 @@ async def check_in_attendance(
         accuracy_m=location_accuracy_m,
         mosque_lat=mosque.latitude,
         mosque_lon=mosque.longitude,
-        geofence_radius_m=mosque.geofence_radius_m,
+        geofence_radius_m=min(mosque.geofence_radius_m, settings.default_geofence_radius_m),
     )
 
     async def _eval_window() -> CheckOutcome:
@@ -389,6 +398,10 @@ async def check_in_attendance(
         window_check,
     ]
     final_status, reason_summary = decide_attendance_status(checks)
+
+    if db.get_bind().dialect.name == "postgresql":
+        # shortcut: SQLite dev ignores FOR UPDATE; Postgres production serializes the daily check.
+        db.execute(select(User.id).where(User.id == current_user.id).with_for_update())
 
     if final_status == "verified" and has_verified_record_for_day(db, current_user.id, now):
         db.commit()

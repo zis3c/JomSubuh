@@ -36,7 +36,7 @@ services:
       REQUIRE_MOSQUE_REGISTRY_VERIFICATION: "true"
       OWNER_EMAILS: ${OWNER_EMAILS:?set OWNER_EMAILS}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - evidence:/app/backend/local_evidence
 

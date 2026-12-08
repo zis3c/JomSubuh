@@ -58,8 +58,8 @@ function securityHeadersPlugin(apiOrigin: string): Plugin {
   const csp = [
     "default-src 'self'",
     "script-src 'self' https://accounts.google.com https://ssl.gstatic.com https://www.gstatic.com https://static.cloudflareinsights.com",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com",
+    "font-src 'self' data:",
     "img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org",
     `connect-src 'self' ${apiOrigin} https://accounts.google.com https://www.googleapis.com https://api.waktusolat.app https://overpass.private.coffee https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://nominatim.openstreetmap.org https://cloudflareinsights.com`,
     'frame-src https://accounts.google.com',
@@ -105,7 +105,6 @@ function securityHeadersPlugin(apiOrigin: string): Plugin {
     apply: 'build',
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: '_headers', source: headers });
-      this.emitFile({ type: 'asset', fileName: '_redirects', source: '/* /index.html 200\n' });
     },
   };
 }
@@ -135,7 +134,7 @@ export default defineConfig(({ mode }) => {
     securityHeadersPlugin(apiOrigin),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'offline.html'],
+      includeAssets: ['icon.svg', 'icons/*.png', 'fonts/*.woff2'],
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
@@ -171,6 +170,18 @@ export default defineConfig(({ mode }) => {
             src: '/icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
             purpose: 'any maskable',
           },
         ],

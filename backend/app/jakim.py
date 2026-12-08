@@ -8,6 +8,7 @@ from .config import settings
 MYT = timezone(timedelta(hours=8))
 ZONE_TTL_SECONDS = 24 * 60 * 60
 WINDOW_TTL_SECONDS = 6 * 60 * 60
+MAX_ZONE_CACHE_ENTRIES = 512
 
 _zone_cache: dict[tuple[float, float], tuple[str, float]] = {}
 _window_cache: dict[tuple[str, str], tuple[tuple[int, int], float]] = {}
@@ -38,6 +39,8 @@ def _zone_for(latitude: float, longitude: float, now_mono: float) -> str | None:
     if not isinstance(zone, str) or not zone:
         return None
 
+    if len(_zone_cache) >= MAX_ZONE_CACHE_ENTRIES:
+        _zone_cache.clear()
     _zone_cache[cache_key] = (zone, now_mono)
     return zone
 

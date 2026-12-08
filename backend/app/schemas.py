@@ -43,7 +43,6 @@ class MosqueCreateRequest(BaseModel):
     mosque_type: str = Field(default="masjid", pattern="^(masjid|surau)$")
     latitude: float = Field(..., ge=-90, le=90)
     longitude: float = Field(..., ge=-180, le=180)
-    geofence_radius_m: int = Field(default=150, ge=50, le=500)
     location_source: str = Field(default="place_search", pattern="^(place_search|user_pin)$")
 
 

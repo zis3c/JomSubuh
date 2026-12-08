@@ -804,3 +804,83 @@ def test_attendance_security_qa_vectors(monkeypatch):
     monkeypatch.setattr(settings, "store_raw_evidence", False)
     img_res = client.get(f"/v1/attendance/{warn_res.json()['id']}/image", headers=user_a)
     assert img_res.status_code == 404
+
+
+def test_mosque_geofence_radius_is_server_controlled():
+    from app.database import SessionLocal
+    from app.models import Mosque
+
+    headers = login_dev_google("radius_user@example.com")
+    mosque_res = client.post(
+        "/v1/mosques",
+        headers=headers,
+        json={
+            "name": "Masjid Radius Test",
+            "mosque_type": "masjid",
+            "latitude": 3.1419,
+            "longitude": 101.6917,
+            "geofence_radius_m": 500,
+            "location_source": "place_search",
+        },
+    )
+    assert mosque_res.status_code == 200, mosque_res.text
+    mosque = mosque_res.json()
+    assert mosque["geofence_radius_m"] == 150
+    mosque_id = mosque["id"]
+
+    with SessionLocal() as db:
+        row = db.get(Mosque, mosque_id)
+        assert row is not None
+        row.geofence_radius_m = 500
+        db.commit()
+
+    cap = client.post(
+        "/v1/capture-sessions",
+        headers=headers,
+        json={"mosque_id": mosque_id},
+    ).json()
+    res = client.post(
+        "/v1/attendance/check-in",
+        headers=headers,
+        data={
+            "session_id": cap["session_id"],
+            "nonce": cap["nonce"],
+            "latitude": "3.1459",
+            "longitude": "101.6917",
+            "location_accuracy_m": "5",
+        },
+        files={"image": ("radius.jpg", make_jpeg_bytes((123, 45, 67)), "image/jpeg")},
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["status"] == "rejected"
+
+
+def test_mosque_limit_per_user(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "max_mosques_per_user", 1)
+    headers = login_dev_google("mosque_limit@example.com")
+    first = client.post(
+        "/v1/mosques",
+        headers=headers,
+        json={
+            "name": "Masjid Had Satu",
+            "mosque_type": "masjid",
+            "latitude": 3.21,
+            "longitude": 101.71,
+            "location_source": "place_search",
+        },
+    )
+    assert first.status_code == 200, first.text
+    second = client.post(
+        "/v1/mosques",
+        headers=headers,
+        json={
+            "name": "Masjid Had Dua",
+            "mosque_type": "masjid",
+            "latitude": 3.22,
+            "longitude": 101.72,
+            "location_source": "place_search",
+        },
+    )
+    assert second.status_code == 409

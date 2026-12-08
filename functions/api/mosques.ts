@@ -15,6 +15,62 @@ const OUTBOUND_HEADERS = {
   accept: 'application/json',
 };
 
+const RESULT_CACHE = 'jomsubuh-mosques';
+const RATE_LIMIT_CACHE = 'jomsubuh-rate-limit';
+const RATE_LIMIT_PER_MINUTE = 60;
+const OVERPASS_BUDGET_MS = 6000;
+const OVERPASS_ATTEMPT_MS = 4000;
+
+function resultCacheKey(lat: number, lng: number, radius: number): Request {
+  const rLat = (Math.round(lat * 1000) / 1000).toFixed(3);
+  const rLng = (Math.round(lng * 1000) / 1000).toFixed(3);
+  const rRadius = Math.ceil(radius / 500) * 500;
+  return new Request(`https://jomsubuh.internal/mosques/${rLat}/${rLng}/${rRadius}`);
+}
+
+async function isRateLimited(request: Request): Promise<boolean> {
+  const ip =
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  if (!ip) return false;
+  try {
+    const cache = await caches.open(RATE_LIMIT_CACHE);
+    const minute = Math.floor(Date.now() / 60000);
+    const key = new Request(
+      `https://jomsubuh.internal/rate-limit/${encodeURIComponent(ip)}/${minute}`
+    );
+    if (await cache.match(key)) return true;
+    await cache.put(
+      key,
+      new Response('1', { headers: { 'cache-control': 'max-age=120' } })
+    );
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+async function cacheResult(
+  cache: Cache,
+  key: Request,
+  body: string,
+  maxAgeSeconds: number
+): Promise<Response> {
+  const response = new Response(body, {
+    status: 200,
+    headers: {
+      ...BASE_HEADERS,
+      'cache-control': `public, max-age=${maxAgeSeconds}, s-maxage=${maxAgeSeconds}`,
+    },
+  });
+  try {
+    await cache.put(key, response.clone());
+  } catch {
+    // Cache API unavailable: serve the response anyway.
+  }
+  return response;
+}
+
 interface OverpassElement {
   id: number;
   type: string;
@@ -79,59 +135,74 @@ export const onRequestGet = async ({ request }: { request: Request }): Promise<R
   const url = new URL(request.url);
   const lat = Number(url.searchParams.get('lat'));
   const lng = Number(url.searchParams.get('lng'));
-  const radius = Math.min(5000, Math.max(500, Number(url.searchParams.get('radius') || 2500)));
+  const rawRadius = Number(url.searchParams.get('radius') || 2500);
+  const radius = Number.isFinite(rawRadius)
+    ? Math.min(5000, Math.max(500, rawRadius))
+    : 2500;
 
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
     return new Response(JSON.stringify({ error: 'Invalid lat/lng' }), {
       status: 400,
       headers: { ...BASE_HEADERS, 'cache-control': 'no-store' },
     });
   }
 
+  if (await isRateLimited(request)) {
+    return new Response(JSON.stringify({ error: 'Too many requests' }), {
+      status: 429,
+      headers: { ...BASE_HEADERS, 'cache-control': 'no-store', 'retry-after': '60' },
+    });
+  }
+
+  const cache = await caches.open(RESULT_CACHE);
+  const key = resultCacheKey(lat, lng, radius);
+  const cached = await cache.match(key);
+  if (cached) return cached;
+
   const query = `[out:json][timeout:7];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng});relation["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng}););out center 40;`;
   const body = `data=${encodeURIComponent(query)}`;
+  const deadline = Date.now() + OVERPASS_BUDGET_MS;
 
-  try {
-    const data = await Promise.any(
-      OVERPASS_MIRRORS.map(async (mirror) => {
-        const res = await fetch(mirror, {
-          method: 'POST',
-          headers: {
-            ...OUTBOUND_HEADERS,
-            'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
-          },
-          body,
-          signal: AbortSignal.timeout(7500),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = (await res.json()) as { elements?: OverpassElement[] };
-        if (!Array.isArray(json?.elements)) throw new Error('Invalid Overpass payload');
-        return json;
-      })
-    );
-
-    if (data.elements && data.elements.length > 0) {
-      return new Response(JSON.stringify(data), {
-        status: 200,
+  for (const mirror of OVERPASS_MIRRORS) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    try {
+      const res = await fetch(mirror, {
+        method: 'POST',
         headers: {
-          ...BASE_HEADERS,
-          'cache-control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=60',
+          ...OUTBOUND_HEADERS,
+          'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
         },
+        body,
+        signal: AbortSignal.timeout(Math.min(OVERPASS_ATTEMPT_MS, remaining)),
       });
+      if (!res.ok) continue;
+      const data = (await res.json()) as { elements?: OverpassElement[] };
+      if (!Array.isArray(data?.elements)) continue;
+      if (data.elements.length > 0) {
+        return cacheResult(cache, key, JSON.stringify(data), 300);
+      }
+      break;
+    } catch {
+      continue;
     }
-  } catch {
-    // Fall through to Photon fallback
   }
 
   try {
     const fallbackElements = await queryPhotonFallback(lat, lng, radius);
-    return new Response(JSON.stringify({ elements: fallbackElements }), {
-      status: 200,
-      headers: {
-        ...BASE_HEADERS,
-        'cache-control': fallbackElements.length > 0 ? 'public, max-age=60, s-maxage=120' : 'no-store',
-      },
-    });
+    return cacheResult(
+      cache,
+      key,
+      JSON.stringify({ elements: fallbackElements }),
+      fallbackElements.length > 0 ? 120 : 60
+    );
   } catch {
     return new Response(JSON.stringify({ elements: [] }), {
       status: 200,

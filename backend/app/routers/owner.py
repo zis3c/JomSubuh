@@ -33,20 +33,19 @@ def owner_review_attendance(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attendance record not found.")
 
     approved = body.action == "approve"
-    if (
-        approved
-        and record.status != "verified"
-        and has_verified_record_for_day(
+    if approved and record.status != "verified":
+        if db.get_bind().dialect.name == "postgresql":
+            db.execute(select(User.id).where(User.id == record.user_id).with_for_update())
+        if has_verified_record_for_day(
             db,
             record.user_id,
             record.server_received_at,
             exclude_id=record.id,
-        )
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Another verified Subuh record already exists for that date.",
-        )
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Another verified Subuh record already exists for that date.",
+            )
 
     record.status = "verified" if approved else "rejected"
     record.reason_summary = (

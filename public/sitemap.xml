@@ -6,17 +6,17 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://jomsubuh.tech/privacy.html</loc>
+    <loc>https://jomsubuh.tech/privacy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://jomsubuh.tech/terms.html</loc>
+    <loc>https://jomsubuh.tech/terms</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://jomsubuh.tech/security.html</loc>
+    <loc>https://jomsubuh.tech/security</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>

@@ -43,6 +43,10 @@ export default function App() {
   );
 
   useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  useEffect(() => {
     const bg = isLight ? '#F8FAFC' : '#090C0B';
     document.documentElement.classList.toggle('dark', !isLight);
     document.documentElement.style.backgroundColor = bg;
@@ -105,6 +109,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (
+      view !== 'landing' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
     const lenis = new Lenis({
       duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -122,7 +133,7 @@ export default function App() {
       cancelAnimationFrame(rafId);
       lenis.destroy();
     };
-  }, []);
+  }, [view]);
 
   const offlineBanner = !isOnline ? (
     <div

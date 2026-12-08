@@ -66,6 +66,7 @@ class Settings(BaseSettings):
 
     # Verification policy defaults
     default_geofence_radius_m: int = 150
+    max_mosques_per_user: int = 100
     max_upload_bytes: int = 8 * 1024 * 1024  # 8 MB
     max_json_body_bytes: int = 512 * 1024
     max_image_pixels: int = 25_000_000

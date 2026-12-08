@@ -32,6 +32,7 @@ Isikan:
 - `JWT_SECRET_KEY`: jana dengan `openssl rand -hex 32`
 - `GOOGLE_CLIENT_ID`: Client ID Google anda
 - `API_DOMAIN`: subdomain anda (cth. `api.domainanda.com` yang sudah dihalakan ke IP VPS), **atau** jika tiada domain, guna `<IP_VPS_ANDA>.sslip.io` (cth. `43.123.45.67.sslip.io`) untuk HTTPS automatik percuma.
+- Kekalkan `TRUST_PROXY_HEADERS=true` supaya had kadar dan log menggunakan IP klien sebenar di belakang Caddy/Cloudflare.
 
 ## 5. Hidupkan Pelayan + HTTPS Automatik
 ```bash

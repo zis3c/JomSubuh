@@ -2,7 +2,7 @@ import ipaddress
 import time
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from .auth import get_current_user
@@ -10,12 +10,32 @@ from .config import settings
 from .database import get_db
 from .models import RateLimitHit, User
 
+GLOBAL_CLEANUP_INTERVAL_SECONDS = 300
+GLOBAL_RETENTION_SECONDS = 60 * 60
+_last_global_cleanup = 0.0
+
 
 class SlidingWindowRateLimiter:
     """Database-backed sliding-window limiter shared across app instances."""
 
     def check(self, db: Session, key: str, max_requests: int, window_seconds: int) -> None:
         now = time.time()
+        if db.get_bind().dialect.name == "postgresql":
+            # shortcut: SQLite dev has no advisory locks; Postgres production serializes each bucket.
+            db.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+                {"key": key},
+            )
+
+        global _last_global_cleanup
+        if now - _last_global_cleanup >= GLOBAL_CLEANUP_INTERVAL_SECONDS:
+            db.execute(
+                delete(RateLimitHit).where(
+                    RateLimitHit.created_at < now - GLOBAL_RETENTION_SECONDS
+                )
+            )
+            _last_global_cleanup = now
+
         cutoff = now - window_seconds
         db.execute(
             delete(RateLimitHit).where(

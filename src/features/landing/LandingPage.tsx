@@ -94,15 +94,15 @@ export default function LandingPage({
           </span>
         </p>
         <p className="flex items-center justify-center gap-3">
-          <a href="/privacy.html" className="hover:text-emerald-500 transition-colors">
+          <a href="/privacy" className="hover:text-emerald-500 transition-colors">
             {lang === 'ms' ? 'Privasi' : 'Privacy'}
           </a>
           <span aria-hidden="true">·</span>
-          <a href="/terms.html" className="hover:text-emerald-500 transition-colors">
+          <a href="/terms" className="hover:text-emerald-500 transition-colors">
             {lang === 'ms' ? 'Terma' : 'Terms'}
           </a>
           <span aria-hidden="true">·</span>
-          <a href="/security.html" className="hover:text-emerald-500 transition-colors">
+          <a href="/security" className="hover:text-emerald-500 transition-colors">
             {lang === 'ms' ? 'Keselamatan' : 'Security'}
           </a>
         </p>
