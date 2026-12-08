@@ -54,6 +54,23 @@ function resolveApiOrigin(envApiBase: string): string {
   }
 }
 
+function cleanUrlDevPlugin(): Plugin {
+  const cleanUrls = new Set(['/privacy', '/terms', '/security']);
+  return {
+    name: 'jomsubuh-clean-url-dev',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const [path, query] = (req.url || '').split('?');
+        if (cleanUrls.has(path)) {
+          req.url = `${path}.html${query ? `?${query}` : ''}`;
+        }
+        next();
+      });
+    },
+  };
+}
+
 function securityHeadersPlugin(apiOrigin: string): Plugin {
   const csp = [
     "default-src 'self'",
@@ -137,6 +154,7 @@ export default defineConfig(({ mode }) => {
   plugins: [
     react(),
     tailwindcss(),
+    cleanUrlDevPlugin(),
     securityHeadersPlugin(apiOrigin),
     VitePWA({
       registerType: 'autoUpdate',

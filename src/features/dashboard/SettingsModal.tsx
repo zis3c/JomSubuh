@@ -298,14 +298,14 @@ export default function SettingsModal({
 
         {/* Clean Segmented Tabs */}
         <div
-          className={`flex items-center gap-1 p-1 rounded-xl border text-[11px] font-semibold ${
+          className={`grid grid-cols-4 gap-1 p-1 rounded-xl border text-[10.5px] sm:text-[11px] font-semibold ${
             isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#090C0B] border-white/10'
           }`}
         >
           <button
             type="button"
             onClick={() => setTab('sessions')}
-            className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-w-0 h-8 px-1.5 sm:px-2.5 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 transition-colors ${
               tab === 'sessions'
                 ? isLight
                   ? 'bg-white text-slate-900 shadow-sm'
@@ -314,12 +314,12 @@ export default function SettingsModal({
             }`}
           >
             <Smartphone className="w-3.5 h-3.5 shrink-0" />
-            <span>{lang === 'ms' ? 'Sesi' : 'Sessions'}</span>
+            <span className="truncate">{lang === 'ms' ? 'Sesi' : 'Sessions'}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('data')}
-            className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-w-0 h-8 px-1.5 sm:px-2.5 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 transition-colors ${
               tab === 'data'
                 ? isLight
                   ? 'bg-white text-slate-900 shadow-sm'
@@ -328,12 +328,12 @@ export default function SettingsModal({
             }`}
           >
             <Database className="w-3.5 h-3.5 shrink-0" />
-            <span>{lang === 'ms' ? 'Data' : 'Data'}</span>
+            <span className="truncate">{lang === 'ms' ? 'Data' : 'Data'}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('logs')}
-            className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-w-0 h-8 px-1.5 sm:px-2.5 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 transition-colors ${
               tab === 'logs'
                 ? isLight
                   ? 'bg-white text-slate-900 shadow-sm'
@@ -342,12 +342,12 @@ export default function SettingsModal({
             }`}
           >
             <Clock className="w-3.5 h-3.5 shrink-0" />
-            <span>{lang === 'ms' ? 'Log Rekod' : 'Record Log'}</span>
+            <span className="truncate">{lang === 'ms' ? 'Rekod' : 'Logs'}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('support')}
-            className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-w-0 h-8 px-1.5 sm:px-2.5 rounded-lg flex items-center justify-center gap-1 sm:gap-1.5 transition-colors ${
               tab === 'support'
                 ? isLight
                   ? 'bg-white text-slate-900 shadow-sm'
@@ -356,7 +356,7 @@ export default function SettingsModal({
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-            <span>{lang === 'ms' ? 'Bantuan' : 'Help'}</span>
+            <span className="truncate">{lang === 'ms' ? 'Bantuan' : 'Help'}</span>
           </button>
         </div>
 

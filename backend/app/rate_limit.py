@@ -12,6 +12,7 @@ from .models import RateLimitHit, User
 
 GLOBAL_CLEANUP_INTERVAL_SECONDS = 300
 GLOBAL_RETENTION_SECONDS = 60 * 60
+GLOBAL_CLEANUP_LOCK_KEY = "rate_limit_cleanup"
 _last_global_cleanup = 0.0
 
 
@@ -29,12 +30,21 @@ class SlidingWindowRateLimiter:
 
         global _last_global_cleanup
         if now - _last_global_cleanup >= GLOBAL_CLEANUP_INTERVAL_SECONDS:
-            db.execute(
-                delete(RateLimitHit).where(
-                    RateLimitHit.created_at < now - GLOBAL_RETENTION_SECONDS
+            can_cleanup = True
+            if db.get_bind().dialect.name == "postgresql":
+                can_cleanup = bool(
+                    db.execute(
+                        text("SELECT pg_try_advisory_xact_lock(hashtext(:key))"),
+                        {"key": GLOBAL_CLEANUP_LOCK_KEY},
+                    ).scalar()
                 )
-            )
-            _last_global_cleanup = now
+            if can_cleanup:
+                db.execute(
+                    delete(RateLimitHit).where(
+                        RateLimitHit.created_at < now - GLOBAL_RETENTION_SECONDS
+                    )
+                )
+                _last_global_cleanup = now
 
         cutoff = now - window_seconds
         db.execute(
