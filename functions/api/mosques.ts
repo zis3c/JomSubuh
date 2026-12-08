@@ -18,8 +18,7 @@ const OUTBOUND_HEADERS = {
 const RESULT_CACHE = 'jomsubuh-mosques';
 const RATE_LIMIT_CACHE = 'jomsubuh-rate-limit';
 const RATE_LIMIT_PER_MINUTE = 60;
-const OVERPASS_BUDGET_MS = 6000;
-const OVERPASS_ATTEMPT_MS = 4000;
+const OVERPASS_TIMEOUT_MS = 7000;
 
 function resultCacheKey(lat: number, lng: number, radius: number): Request {
   const rLat = (Math.round(lat * 1000) / 1000).toFixed(3);
@@ -39,10 +38,12 @@ async function isRateLimited(request: Request): Promise<boolean> {
     const key = new Request(
       `https://jomsubuh.internal/rate-limit/${encodeURIComponent(ip)}/${minute}`
     );
-    if (await cache.match(key)) return true;
+    const hit = await cache.match(key);
+    const count = hit ? Number(await hit.text()) || 0 : 0;
+    if (count >= RATE_LIMIT_PER_MINUTE) return true;
     await cache.put(
       key,
-      new Response('1', { headers: { 'cache-control': 'max-age=120' } })
+      new Response(String(count + 1), { headers: { 'cache-control': 'max-age=120' } })
     );
   } catch {
     return false;
@@ -154,6 +155,11 @@ export const onRequestGet = async ({ request }: { request: Request }): Promise<R
     });
   }
 
+  const cache = await caches.open(RESULT_CACHE);
+  const key = resultCacheKey(lat, lng, radius);
+  const cached = await cache.match(key);
+  if (cached) return cached;
+
   if (await isRateLimited(request)) {
     return new Response(JSON.stringify({ error: 'Too many requests' }), {
       status: 429,
@@ -161,48 +167,43 @@ export const onRequestGet = async ({ request }: { request: Request }): Promise<R
     });
   }
 
-  const cache = await caches.open(RESULT_CACHE);
-  const key = resultCacheKey(lat, lng, radius);
-  const cached = await cache.match(key);
-  if (cached) return cached;
-
   const query = `[out:json][timeout:7];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng});relation["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng}););out center 40;`;
   const body = `data=${encodeURIComponent(query)}`;
-  const deadline = Date.now() + OVERPASS_BUDGET_MS;
 
-  for (const mirror of OVERPASS_MIRRORS) {
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) break;
-    try {
-      const res = await fetch(mirror, {
-        method: 'POST',
-        headers: {
-          ...OUTBOUND_HEADERS,
-          'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
-        },
-        body,
-        signal: AbortSignal.timeout(Math.min(OVERPASS_ATTEMPT_MS, remaining)),
-      });
-      if (!res.ok) continue;
-      const data = (await res.json()) as { elements?: OverpassElement[] };
-      if (!Array.isArray(data?.elements)) continue;
-      if (data.elements.length > 0) {
-        return cacheResult(cache, key, JSON.stringify(data), 300);
-      }
-      break;
-    } catch {
-      continue;
+  try {
+    const data = await Promise.any(
+      OVERPASS_MIRRORS.map(async (mirror) => {
+        const res = await fetch(mirror, {
+          method: 'POST',
+          headers: {
+            ...OUTBOUND_HEADERS,
+            'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          },
+          body,
+          signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = (await res.json()) as { elements?: OverpassElement[] };
+        if (!Array.isArray(json?.elements)) throw new Error('Invalid Overpass payload');
+        return json;
+      })
+    );
+    if (data.elements && data.elements.length > 0) {
+      return cacheResult(cache, key, JSON.stringify(data), 300);
     }
+  } catch {
+    // All Overpass mirrors failed; fall through to Photon fallback
   }
 
   try {
     const fallbackElements = await queryPhotonFallback(lat, lng, radius);
-    return cacheResult(
-      cache,
-      key,
-      JSON.stringify({ elements: fallbackElements }),
-      fallbackElements.length > 0 ? 120 : 60
-    );
+    if (fallbackElements.length > 0) {
+      return cacheResult(cache, key, JSON.stringify({ elements: fallbackElements }), 120);
+    }
+    return new Response(JSON.stringify({ elements: [] }), {
+      status: 200,
+      headers: { ...BASE_HEADERS, 'cache-control': 'no-store' },
+    });
   } catch {
     return new Response(JSON.stringify({ elements: [] }), {
       status: 200,
