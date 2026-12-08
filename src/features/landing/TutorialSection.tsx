@@ -15,14 +15,14 @@ export default function TutorialSection({ lang, isLight }: TutorialSectionProps)
   const videos = {
     walkthrough: {
       label: lang === 'ms' ? 'Cara Rekod Subuh' : 'Subuh Check-In Guide',
-      poster: '/videos/jomsubuh-tutorial-poster.jpg?v=20261207b',
-      src: '/videos/jomsubuh-tutorial.mp4?v=20261207b',
+      poster: '/videos/tutorial/jomsubuh-tutorial-poster.jpg?v=20261207b',
+      src: '/videos/tutorial/jomsubuh-tutorial.mp4?v=20261207b',
       ariaLabel: copy.tutorialTitle,
     },
     install: {
       label: lang === 'ms' ? 'Cara Pasang PWA' : 'How to Install PWA',
-      poster: '/videos/jomsubuh-install-pwa-poster.jpg?v=20261207b',
-      src: '/videos/jomsubuh-install-pwa.mp4?v=20261207b',
+      poster: '/videos/install-pwa/jomsubuh-install-pwa-poster.jpg?v=20261207b',
+      src: '/videos/install-pwa/jomsubuh-install-pwa.mp4?v=20261207b',
       ariaLabel: lang === 'ms' ? 'Cara Pasang JomSubuh (PWA)' : 'How to Install JomSubuh (PWA)',
     },
   } as const;

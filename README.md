@@ -23,7 +23,7 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 > JomSubuh is an independent project. It is not an official JAKIM app, not an official portal of any mosque, and is not endorsed by any university. Prayer times come from the JAKIM API and mosque data comes from OpenStreetMap.
 
 > [!NOTE]
-> By default, evidence photos are processed in server memory and are not retained after verification. Device location is sent to JAKIM and OpenStreetMap for prayer times and mosque discovery. Sessions use a secure `HttpOnly` cookie. See the [Privacy Notice](public/privacy.html) and [Terms](public/terms.html).
+> By default, evidence photos are processed in server memory and are not retained after verification. Device location is sent to JAKIM and OpenStreetMap for prayer times and mosque discovery. Sessions use a secure `HttpOnly` cookie. See the [Privacy Notice](https://jomsubuh.tech/privacy.html) and [Terms](https://jomsubuh.tech/terms.html).
 
 ## Core Features
 
@@ -58,13 +58,13 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 
 ## Tutorial
 
-[![JomSubuh tutorial preview](docs/assets/jomsubuh-tutorial-preview.gif)](public/videos/jomsubuh-tutorial.mp4)
+[![JomSubuh tutorial preview](video/previews/jomsubuh-tutorial-preview.gif)](public/videos/tutorial/jomsubuh-tutorial.mp4)
 
 The preview above is an 11-second sped-up walkthrough covering all 4 steps (sign in & location, Subuh overview, live camera check-in, and verification). Click it to open the full 18-second walkthrough with click cues, also embedded on the landing page. The walkthrough is in Malay.
 
 ### Install PWA & Sign In
 
-[![JomSubuh PWA install preview](docs/assets/jomsubuh-install-pwa-preview.gif)](public/videos/jomsubuh-install-pwa.mp4)
+[![JomSubuh PWA install preview](video/previews/jomsubuh-install-pwa-preview.gif)](public/videos/install-pwa/jomsubuh-install-pwa.mp4)
 
 This guide shows how to install JomSubuh as a PWA from Android Chrome or iPhone Safari, generate an 8-digit PWA Sign-In Code in browser Settings, and sign in inside the installed app. Click the preview to open the full MP4 video, also available under the **Cara Pasang PWA** tab on the landing page.
 
@@ -159,7 +159,7 @@ JomSubuh/
 ├── functions/               # Cloudflare Pages mosque proxy
 ├── public/                  # Icon, privacy, terms, security page, theme-sync.js, videos
 ├── scripts/                 # Backup and tooling
-├── video/                   # Remotion video projects (tutorial, install-pwa, promo)
+├── video/                   # Remotion source, previews, and thumbnails (tutorial, install-pwa, promo)
 ├── src/
 │   ├── components/          # Shared components
 │   ├── features/            # auth, checkin, dashboard, landing, pwa
@@ -184,9 +184,9 @@ JomSubuh/
 | [Security Policy](docs/SECURITY.md) | How to report vulnerabilities and a summary of security controls. |
 | [Contributing](CONTRIBUTING.md) | How to contribute, tests, and commit style. |
 | [Security Policy](SECURITY.md) | How to report vulnerabilities privately. |
-| [Privacy Notice](public/privacy.html) | Data collected, purpose, third parties, retention. |
-| [Terms](public/terms.html) | Terms of use. |
-| [Security Page](public/security.html) | User-facing security summary. |
+| [Privacy Notice](https://jomsubuh.tech/privacy.html) | Data collected, purpose, third parties, retention. |
+| [Terms](https://jomsubuh.tech/terms.html) | Terms of use. |
+| [Security Page](https://jomsubuh.tech/security.html) | User-facing security summary. |
 
 ## Production
 
