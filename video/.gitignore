@@ -1,4 +1,6 @@
 node_modules/
-out/
 .remotion/
 *.log
+
+# Promo renders are large and regenerated with npm run render:promo*
+exports/promo/*.mp4

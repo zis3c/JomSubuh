@@ -127,7 +127,7 @@ src/styles/        Tailwind entry and shared theme helpers
 e2e/               Playwright browser tests
 functions/         Cloudflare Pages Functions
 public/            Static assets, privacy, terms, security page, theme-sync.js, headers
-video/             Remotion source, previews, and thumbnails; published videos live in public/videos/<name>/
+video/             Remotion source and per-video exports (thumbnails, previews); published videos live in public/videos/<name>/
 scripts/           Backup and operational tooling
 docs/              Architecture, API, operations, security, threat model
 ```

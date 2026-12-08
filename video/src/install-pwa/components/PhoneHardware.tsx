@@ -1,66 +1,6 @@
 import type { ReactNode } from 'react';
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { loadFont as loadJakarta } from '@remotion/google-fonts/PlusJakartaSans';
-import { loadFont as loadInter } from '@remotion/google-fonts/Inter';
-
-export const jakarta = loadJakarta('normal', {
-  weights: ['600', '700', '800'],
-  subsets: ['latin'],
-}).fontFamily;
-
-export const inter = loadInter('normal', {
-  weights: ['400', '500', '600', '700'],
-  subsets: ['latin'],
-}).fontFamily;
-
-export const C = {
-  bg: '#070b0a',
-  border: 'rgba(255,255,255,0.10)',
-  text: '#f4f4f5',
-  muted: '#a1a1aa',
-  emerald: '#10b981',
-  mint: '#34d399',
-  iosBlue: '#0a84ff',
-};
-
-export const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
-export const Scene: React.FC<{ duration: number; children: ReactNode }> = ({ duration, children }) => {
-  const frame = useCurrentFrame();
-  const opacity = interpolate(frame, [0, 12, duration - 12, duration], [0, 1, 1, 0], {
-    ...clamp,
-    easing: Easing.inOut(Easing.cubic),
-  });
-  return <AbsoluteFill style={{ opacity }}>{children}</AbsoluteFill>;
-};
-
-export const Background: React.FC = () => (
-  <>
-    <AbsoluteFill style={{ backgroundColor: C.bg }} />
-    <AbsoluteFill
-      style={{
-        background:
-          'radial-gradient(circle at 25% 18%, rgba(16,185,129,0.14), transparent 50%), radial-gradient(circle at 80% 85%, rgba(16,185,129,0.08), transparent 45%)',
-      }}
-    />
-  </>
-);
-
-export const ProgressBar: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-  return (
-    <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, zIndex: 30 }}>
-      <div
-        style={{
-          height: '100%',
-          width: `${(frame / (durationInFrames - 1)) * 100}%`,
-          background: C.emerald,
-        }}
-      />
-    </div>
-  );
-};
+import { interpolate, useCurrentFrame } from 'remotion';
+import { C, clamp, inter, jakarta } from '../../shared/theme';
 
 export const TapPointer: React.FC<{
   x: number;

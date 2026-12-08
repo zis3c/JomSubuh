@@ -1,6 +1,7 @@
-import React from 'react';
+﻿import React from 'react';
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { COLORS, FONT_FAMILY, JomSubuhLogo } from './theme';
+import { Logo } from '../../shared/components/Logo';
+import { COLORS, PROMO_FONT_FAMILY } from '../../shared/theme';
 
 /**
  * Scene 9: Center-Stage Floating Phone -> Verified Wave -> 30-Day Streak Mosaic (780..960, 180 frames)
@@ -71,7 +72,7 @@ export const CenterPhoneFlowScene: React.FC = () => {
     <AbsoluteFill
       style={{
         backgroundColor: COLORS.bgDark,
-        fontFamily: FONT_FAMILY,
+        fontFamily: PROMO_FONT_FAMILY,
         justifyContent: 'center',
         alignItems: 'center',
         overflow: 'hidden',
@@ -138,7 +139,7 @@ export const CenterPhoneFlowScene: React.FC = () => {
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <JomSubuhLogo size={38} idSuffix="phone" />
+                <Logo size={38} idSuffix="phone" />
                 <span style={{ fontSize: 24, fontWeight: 800, color: COLORS.textLight }}>JomSubuh</span>
               </div>
               <span style={{ fontSize: 18, fontWeight: 700, color: COLORS.emeraldBright }}>WLY01</span>
@@ -174,7 +175,7 @@ export const CenterPhoneFlowScene: React.FC = () => {
                   color: COLORS.emeraldBright,
                 }}
               >
-                ◎ Masjid USAS · 85m
+                â—Ž Masjid USAS Â· 85m
               </div>
             </div>
 
@@ -225,7 +226,7 @@ export const CenterPhoneFlowScene: React.FC = () => {
                 boxShadow: '0 24px 60px rgba(16,185,129,0.4)',
               }}
             >
-              ✓
+              âœ“
             </div>
             <div style={{ fontSize: 52, fontWeight: 800, color: '#A7F3D0', letterSpacing: '-0.04em', lineHeight: 1.05 }}>
               Subuh Disahkan
@@ -286,7 +287,7 @@ export const CenterPhoneFlowScene: React.FC = () => {
                   fontWeight: 800,
                 }}
               >
-                ★ Pengembara Subuh
+                â˜… Pengembara Subuh
               </div>
             </div>
 
@@ -343,7 +344,7 @@ export const SlidingPillsScene: React.FC = () => {
       fg: COLORS.textLight,
       badgeBg: COLORS.emerald,
       badgeFg: COLORS.emeraldInk,
-      icon: '⛨',
+      icon: 'â›¨',
       text: 'Foto 100% peribadi. Tiada suapan awam.',
       delay: 0,
     },
@@ -353,7 +354,7 @@ export const SlidingPillsScene: React.FC = () => {
       fg: COLORS.emeraldInk,
       badgeBg: COLORS.emeraldInk,
       badgeFg: COLORS.emeraldBright,
-      icon: '☾',
+      icon: 'â˜¾',
       text: 'Waktu Subuh JAKIM automatik ikut zon.',
       delay: 24,
     },
@@ -363,7 +364,7 @@ export const SlidingPillsScene: React.FC = () => {
       fg: COLORS.textDark,
       badgeBg: COLORS.bgDark,
       badgeFg: COLORS.emeraldBright,
-      icon: '▣',
+      icon: 'â–£',
       text: 'Pasang terus ke skrin utama (PWA).',
       delay: 48,
     },
@@ -373,7 +374,7 @@ export const SlidingPillsScene: React.FC = () => {
     <AbsoluteFill
       style={{
         backgroundColor: COLORS.bgLightSoft,
-        fontFamily: FONT_FAMILY,
+        fontFamily: PROMO_FONT_FAMILY,
         justifyContent: 'center',
         alignItems: 'center',
         padding: isVertical ? '0 54px' : '0 110px',
@@ -459,7 +460,7 @@ export const ClosingEclipseScene: React.FC = () => {
     <AbsoluteFill
       style={{
         backgroundColor: COLORS.bgDark,
-        fontFamily: FONT_FAMILY,
+        fontFamily: PROMO_FONT_FAMILY,
         justifyContent: 'center',
         alignItems: 'center',
         clipPath: `circle(${interpolate(wipe, [0, 1], [0, 125])}% at 50% 50%)`,
@@ -484,7 +485,7 @@ export const ClosingEclipseScene: React.FC = () => {
             scale: `${interpolate(wipe, [0, 1], [0.8, 1])}`,
           }}
         >
-          <JomSubuhLogo size={isVertical ? 100 : 120} idSuffix="close" />
+          <Logo size={isVertical ? 100 : 120} idSuffix="close" />
           <div style={{ fontSize: isVertical ? 96 : 118, fontWeight: 800, letterSpacing: '-0.05em', color: COLORS.textLight }}>
             Jom<span style={{ color: COLORS.emeraldBright }}>Subuh</span>
           </div>
@@ -524,3 +525,4 @@ export const ClosingEclipseScene: React.FC = () => {
     </AbsoluteFill>
   );
 };
+

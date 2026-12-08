@@ -6,8 +6,12 @@ from pathlib import Path
 
 SR = 48_000
 DURATION = 18.0
-OUT = Path(__file__).resolve().parent.parent / "public" / "audio"
-OUT.mkdir(parents=True, exist_ok=True)
+ROOT = Path(__file__).resolve().parent.parent
+# click.wav and chime.wav are used by the compositions; bed.wav and swell.wav are unused extras.
+OUT_SHARED = ROOT / "public" / "shared" / "audio"
+OUT_ARCHIVE = ROOT / "archive" / "audio"
+OUT_SHARED.mkdir(parents=True, exist_ok=True)
+OUT_ARCHIVE.mkdir(parents=True, exist_ok=True)
 random.seed(17)
 
 # D Maqam Bayati. The second is a half-flat E, which gives the modal colour.
@@ -36,7 +40,8 @@ def write_wav(name: str, left: list[float], right: list[float]) -> None:
         l = max(-1.0, min(1.0, left[index] * scale))
         r = max(-1.0, min(1.0, right[index] * scale))
         frames += struct.pack("<hh", int(l * 32767), int(r * 32767))
-    with wave.open(str(OUT / name), "wb") as handle:
+    out_dir = OUT_SHARED if name in ("click.wav", "chime.wav") else OUT_ARCHIVE
+    with wave.open(str(out_dir / name), "wb") as handle:
         handle.setnchannels(2)
         handle.setsampwidth(2)
         handle.setframerate(SR)

@@ -9,8 +9,10 @@ import {
   ReloadIcon,
   SignalIcon,
   WifiIcon,
-} from './OsIcons';
-import { C, PhoneHardwareFrame, StepCard, TapPointer, inter, jakarta } from './PhoneHardware';
+} from '../components/OsIcons';
+import { Logo } from '../../shared/components/Logo';
+import { PhoneHardwareFrame, StepCard, TapPointer } from '../components/PhoneHardware';
+import { C, inter, jakarta } from '../../shared/theme';
 
 export const AndroidChromeScene: React.FC = () => {
   const frame = useCurrentFrame();
@@ -195,7 +197,7 @@ export const AndroidChromeScene: React.FC = () => {
 
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden', background: '#090c0b' }}>
           <Img
-            src={staticFile('shots/mobile.png')}
+            src={staticFile('shared/screens/mobile.png')}
             style={{
               width: '100%',
               height: '100%',
@@ -301,10 +303,7 @@ export const AndroidChromeScene: React.FC = () => {
                   Install app
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <Img
-                    src={staticFile('icon.svg')}
-                    style={{ width: 48, height: 48, borderRadius: 12 }}
-                  />
+                  <Logo size={48} idSuffix="android-install" />
                   <div>
                     <div
                       style={{ fontFamily: jakarta, fontWeight: 700, fontSize: 16, color: '#fff' }}

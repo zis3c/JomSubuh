@@ -11,8 +11,10 @@ import {
   SignalIcon,
   TabsIcon,
   WifiIcon,
-} from './OsIcons';
-import { C, PhoneHardwareFrame, StepCard, TapPointer, inter, jakarta } from './PhoneHardware';
+} from '../components/OsIcons';
+import { Logo } from '../../shared/components/Logo';
+import { PhoneHardwareFrame, StepCard, TapPointer } from '../components/PhoneHardware';
+import { C, inter, jakarta } from '../../shared/theme';
 
 export const IPhoneSafariScene: React.FC = () => {
   const frame = useCurrentFrame();
@@ -147,7 +149,7 @@ export const IPhoneSafariScene: React.FC = () => {
 
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden', background: '#090c0b' }}>
           <Img
-            src={staticFile('shots/mobile.png')}
+            src={staticFile('shared/screens/mobile.png')}
             style={{
               width: '100%',
               height: '100%',
@@ -190,10 +192,7 @@ export const IPhoneSafariScene: React.FC = () => {
                     borderBottom: '1px solid rgba(255,255,255,0.08)',
                   }}
                 >
-                  <Img
-                    src={staticFile('icon.svg')}
-                    style={{ width: 42, height: 42, borderRadius: 10 }}
-                  />
+                  <Logo size={42} idSuffix="iphone-browser" />
                   <div style={{ flex: 1 }}>
                     <div style={{ fontFamily: jakarta, fontWeight: 700, fontSize: 15, color: '#fff' }}>
                       JomSubuh
@@ -352,10 +351,7 @@ export const IPhoneSafariScene: React.FC = () => {
                     background: '#2c2c2e',
                   }}
                 >
-                  <Img
-                    src={staticFile('icon.svg')}
-                    style={{ width: 50, height: 50, borderRadius: 12 }}
-                  />
+                  <Logo size={50} idSuffix="iphone-home" />
                   <div>
                     <div
                       style={{ fontFamily: jakarta, fontWeight: 700, fontSize: 16, color: '#fff' }}

@@ -7,22 +7,22 @@ import {
   RadarRingsScene,
   RuleBuildScene,
   ShapeOrbitsScene,
-  ShapeWipeHit,
   SplitBrandScene,
-} from './ShapeScenes';
+} from './scenes/ShapeScenes';
 import {
   CenterPhoneFlowScene,
   ClosingEclipseScene,
   SlidingPillsScene,
-} from './CenterFlow';
-import { BAR, BEAT, COLORS } from './theme';
+} from './scenes/CenterFlow';
+import { ShapeWipeHit } from './components/ShapeWipeHit';
+import { BAR, BEAT, COLORS } from '../shared/theme';
 
 export const PROMO_DURATION_FRAMES = 20 * BAR; // 1200 frames = 40.0s @ 30fps (120 BPM)
 
 export const Promo: React.FC = () => {
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.bgDark }}>
-      <Audio src={staticFile('audio/jomsubuh-instrumental.mp3')} volume={1} />
+      <Audio src={staticFile('promo/audio/jomsubuh-instrumental.mp3')} volume={1} />
 
       {/* Bars 0..2 (0..120): Dawn Crescent Eclipse Morph */}
       <Sequence from={0} durationInFrames={2 * BAR}>

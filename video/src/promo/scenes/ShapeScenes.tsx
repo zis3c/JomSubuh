@@ -1,6 +1,7 @@
-import React from 'react';
+﻿import React from 'react';
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { BEAT, COLORS, FONT_FAMILY, JomSubuhLogo } from './theme';
+import { Logo } from '../../shared/components/Logo';
+import { COLORS, PROMO_FONT_FAMILY } from '../../shared/theme';
 
 /**
  * Scene 1: Dawn Crescent Morph (0..120)
@@ -20,7 +21,7 @@ export const DawnCrescentScene: React.FC = () => {
     <AbsoluteFill
       style={{
         backgroundColor: COLORS.bgDark,
-        fontFamily: FONT_FAMILY,
+        fontFamily: PROMO_FONT_FAMILY,
         justifyContent: 'center',
         alignItems: 'center',
         overflow: 'hidden',
@@ -109,7 +110,7 @@ export const SplitBrandScene: React.FC = () => {
   const brandIn = frame >= 60;
 
   return (
-    <AbsoluteFill style={{ fontFamily: FONT_FAMILY, overflow: 'hidden', backgroundColor: COLORS.bgDark }}>
+    <AbsoluteFill style={{ fontFamily: PROMO_FONT_FAMILY, overflow: 'hidden', backgroundColor: COLORS.bgDark }}>
       {/* First half (Left on landscape, Top on vertical) */}
       <div
         style={{
@@ -184,7 +185,7 @@ export const SplitBrandScene: React.FC = () => {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: isVertical ? 22 : 26 }}>
               <div style={{ borderRadius: 28, boxShadow: '0 20px 50px rgba(4,21,15,0.22)' }}>
-                <JomSubuhLogo size={isVertical ? 102 : 118} idSuffix="stamp" />
+                <Logo size={isVertical ? 102 : 118} idSuffix="stamp" />
               </div>
               <div style={{ fontSize: isVertical ? 98 : 120, fontWeight: 800, letterSpacing: '-0.05em', color: COLORS.emeraldInk }}>
                 JomSubuh
@@ -217,7 +218,7 @@ export const ShapeOrbitsScene: React.FC = () => {
     <AbsoluteFill
       style={{
         backgroundColor: COLORS.bgLightSoft,
-        fontFamily: FONT_FAMILY,
+        fontFamily: PROMO_FONT_FAMILY,
         justifyContent: 'center',
         alignItems: 'center',
         overflow: 'hidden',
@@ -284,7 +285,7 @@ export const ShapeOrbitsScene: React.FC = () => {
             color: COLORS.emeraldInk,
           }}
         >
-          ◎
+          â—Ž
         </div>
         <div>
           <div style={{ fontSize: 54, fontWeight: 800, color: COLORS.textLight, letterSpacing: '-0.04em' }}>
@@ -345,7 +346,7 @@ export const RuleBuildScene: React.FC = () => {
     <AbsoluteFill
       style={{
         backgroundColor: COLORS.bgDark,
-        fontFamily: FONT_FAMILY,
+        fontFamily: PROMO_FONT_FAMILY,
         justifyContent: 'center',
         alignItems: 'center',
       }}
@@ -393,7 +394,7 @@ export const RuleBuildScene: React.FC = () => {
 };
 
 /**
- * Scene 5: Rule 1 — Giant Kinetic Circular Clock Arc (360..480)
+ * Scene 5: Rule 1 â€” Giant Kinetic Circular Clock Arc (360..480)
  */
 export const ClockRingScene: React.FC = () => {
   const frame = useCurrentFrame();
@@ -413,7 +414,7 @@ export const ClockRingScene: React.FC = () => {
     <AbsoluteFill
       style={{
         backgroundColor: COLORS.bgDark,
-        fontFamily: FONT_FAMILY,
+        fontFamily: PROMO_FONT_FAMILY,
         justifyContent: 'center',
         alignItems: 'center',
       }}
@@ -462,7 +463,7 @@ export const ClockRingScene: React.FC = () => {
             15m
           </div>
           <div style={{ fontSize: 32, fontWeight: 700, color: COLORS.emeraldBright, marginTop: 12, fontVariantNumeric: 'tabular-nums' }}>
-            05:56 — 06:11
+            05:56 â€” 06:11
           </div>
           <div style={{ fontSize: 28, fontWeight: 500, color: COLORS.mutedDark, marginTop: 12 }}>
             Selepas azan Subuh JAKIM
@@ -474,7 +475,7 @@ export const ClockRingScene: React.FC = () => {
 };
 
 /**
- * Scene 6: Rule 2 — Full-Bleed Expanding Concentric Radar Rings (480..600)
+ * Scene 6: Rule 2 â€” Full-Bleed Expanding Concentric Radar Rings (480..600)
  */
 export const RadarRingsScene: React.FC = () => {
   const frame = useCurrentFrame();
@@ -487,7 +488,7 @@ export const RadarRingsScene: React.FC = () => {
     <AbsoluteFill
       style={{
         backgroundColor: COLORS.bgLight,
-        fontFamily: FONT_FAMILY,
+        fontFamily: PROMO_FONT_FAMILY,
         justifyContent: 'center',
         alignItems: 'center',
         overflow: 'hidden',
@@ -548,7 +549,7 @@ export const RadarRingsScene: React.FC = () => {
             marginBottom: 22,
           }}
         >
-          ◎ Masjid USAS · 85m
+          â—Ž Masjid USAS Â· 85m
         </div>
         <div style={{ fontSize: 150, fontWeight: 800, color: COLORS.textDark, letterSpacing: '-0.055em', lineHeight: 1 }}>
           150m
@@ -562,7 +563,7 @@ export const RadarRingsScene: React.FC = () => {
 };
 
 /**
- * Scene 7: Rule 3 — Mechanical Camera Aperture & Viewfinder Brackets (600..720)
+ * Scene 7: Rule 3 â€” Mechanical Camera Aperture & Viewfinder Brackets (600..720)
  */
 export const CameraIrisScene: React.FC = () => {
   const frame = useCurrentFrame();
@@ -592,7 +593,7 @@ export const CameraIrisScene: React.FC = () => {
     <AbsoluteFill
       style={{
         backgroundColor: COLORS.emerald,
-        fontFamily: FONT_FAMILY,
+        fontFamily: PROMO_FONT_FAMILY,
         justifyContent: 'center',
         alignItems: 'center',
         overflow: 'hidden',
@@ -666,53 +667,5 @@ export const CameraIrisScene: React.FC = () => {
   );
 };
 
-/**
- * Scene 8: 4-Beat Geometric Mask Wipe Burst (720..780)
- */
-export const ShapeWipeHit: React.FC<{
-  word: string;
-  bg: string;
-  fg: string;
-  wipe: 'circle' | 'vertical' | 'horizontal' | 'pill';
-}> = ({ word, bg, fg, wipe }) => {
-  const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
-  const isVertical = height > width;
-  const progress = interpolate(frame, [0, Math.round(BEAT * 0.55)], [0, 1], {
-    easing: Easing.bezier(0.16, 1, 0.3, 1),
-    extrapolateRight: 'clamp',
-  });
 
-  const clipPath =
-    wipe === 'circle'
-      ? `circle(${progress * 110}% at 50% 50%)`
-      : wipe === 'vertical'
-      ? `inset(${(1 - progress) * 50}% 0% ${(1 - progress) * 50}% 0%)`
-      : wipe === 'horizontal'
-      ? `inset(0% ${(1 - progress) * 50}% 0% ${(1 - progress) * 50}%)`
-      : `inset(${(1 - progress) * 35}% ${(1 - progress) * 25}% ${(1 - progress) * 35}% ${(1 - progress) * 25}% round 999px)`;
 
-  return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: bg,
-        clipPath,
-        fontFamily: FONT_FAMILY,
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
-    >
-      <div
-        style={{
-          fontSize: isVertical ? 124 : 158,
-          fontWeight: 800,
-          letterSpacing: '-0.055em',
-          color: fg,
-          scale: `${interpolate(progress, [0, 1], [0.88, 1])}`,
-        }}
-      >
-        {word}
-      </div>
-    </AbsoluteFill>
-  );
-};

@@ -8,8 +8,10 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import { BatteryIcon, SignalIcon, WifiIcon } from './OsIcons';
-import { C, PhoneHardwareFrame, StepCard, TapPointer, clamp, inter, jakarta } from './PhoneHardware';
+import { Logo } from '../../shared/components/Logo';
+import { BatteryIcon, SignalIcon, WifiIcon } from '../components/OsIcons';
+import { PhoneHardwareFrame, StepCard, TapPointer } from '../components/PhoneHardware';
+import { C, clamp, inter, jakarta } from '../../shared/theme';
 
 const DEMO_CODE = '48291537';
 
@@ -169,7 +171,7 @@ export const LaunchSignInScene: React.FC = () => {
           {isBrowserSettings && (
             <AbsoluteFill style={{ background: '#090c0b' }}>
               <Img
-                src={staticFile('shots/dashboard.png')}
+                src={staticFile('shared/screens/dashboard.png')}
                 style={{
                   width: '100%',
                   height: '100%',
@@ -394,15 +396,16 @@ export const LaunchSignInScene: React.FC = () => {
                     transform: `scale(${iconScale})`,
                   }}
                 >
-                  <Img
-                    src={staticFile('icon.svg')}
+                  <div
                     style={{
                       width: 58,
                       height: 58,
                       borderRadius: 15,
                       boxShadow: '0 10px 26px rgba(16,185,129,0.45)',
                     }}
-                  />
+                  >
+                    <Logo size={58} idSuffix="launch-signin" />
+                  </div>
                   <span style={{ fontFamily: inter, fontSize: 11.5, fontWeight: 600, color: '#fff' }}>
                     JomSubuh
                   </span>
@@ -440,7 +443,7 @@ export const LaunchSignInScene: React.FC = () => {
           {isPwaRedeem && (
             <AbsoluteFill style={{ background: '#090c0b' }}>
               <Img
-                src={staticFile('shots/mobile.png')}
+                src={staticFile('shared/screens/mobile.png')}
                 style={{
                   width: '100%',
                   height: '100%',
@@ -543,7 +546,7 @@ export const LaunchSignInScene: React.FC = () => {
           {isDashboard && (
             <AbsoluteFill style={{ opacity: dashFade, background: '#090c0b' }}>
               <Img
-                src={staticFile('shots/verified.png')}
+                src={staticFile('shared/screens/verified.png')}
                 style={{
                   width: '100%',
                   height: '100%',

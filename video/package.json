@@ -4,12 +4,14 @@
   "type": "module",
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render JomSubuhTutorial ../public/videos/tutorial/jomsubuh-tutorial.mp4 --codec=h264",
+    "render:tutorial": "remotion render JomSubuhTutorial ../public/videos/tutorial/jomsubuh-tutorial.mp4 --codec=h264",
     "render:install-pwa": "remotion render JomSubuhInstallPwa ../public/videos/install-pwa/jomsubuh-install-pwa.mp4 --codec=h264",
-    "render:promo": "remotion render JomSubuhPromo out/jomsubuh-promo.mp4 --codec=h264",
-    "render:promo-vertical": "remotion render JomSubuhPromoVertical out/jomsubuh-promo-vertical.mp4 --codec=h264",
-    "thumbnail:tutorial": "ffmpeg -y -ss 17.2 -i ../public/videos/tutorial/jomsubuh-tutorial.mp4 -frames:v 1 -update 1 -q:v 2 thumbnails/jomsubuh-tutorial-end.jpg",
-    "thumbnail:install-pwa": "ffmpeg -y -ss 27.3 -i ../public/videos/install-pwa/jomsubuh-install-pwa.mp4 -frames:v 1 -update 1 -q:v 2 thumbnails/jomsubuh-install-pwa-end.jpg"
+    "render:promo": "remotion render JomSubuhPromo exports/promo/jomsubuh-promo.mp4 --codec=h264",
+    "render:promo-vertical": "remotion render JomSubuhPromoVertical exports/promo/jomsubuh-promo-vertical.mp4 --codec=h264",
+    "thumbnail:tutorial": "ffmpeg -y -ss 17.2 -i ../public/videos/tutorial/jomsubuh-tutorial.mp4 -frames:v 1 -update 1 -q:v 2 exports/tutorial/thumbnail.jpg",
+    "thumbnail:install-pwa": "ffmpeg -y -ss 27.3 -i ../public/videos/install-pwa/jomsubuh-install-pwa.mp4 -frames:v 1 -update 1 -q:v 2 exports/install-pwa/thumbnail.jpg",
+    "thumbnail:promo": "remotion still JomSubuhPromo exports/promo/thumbnail.jpg --frame=1170 --image-format=jpeg",
+    "thumbnail:promo-vertical": "remotion still JomSubuhPromoVertical exports/promo/thumbnail-vertical.jpg --frame=1170 --image-format=jpeg"
   },
   "dependencies": {
     "@remotion/google-fonts": "4.0.548",

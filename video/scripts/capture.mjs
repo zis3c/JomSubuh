@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const shots = resolve(root, 'public', 'shots');
+const shots = resolve(root, 'public', 'shared', 'screens');
 mkdirSync(shots, { recursive: true });
 
 const base = 'http://localhost:5173';
