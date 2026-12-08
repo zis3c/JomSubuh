@@ -24,6 +24,7 @@ JWTs contain `sub`, `email`, `ver` (token version), `jti` (device session), `iat
 | `POST /v1/capture-sessions` | 20 requests per minute per user |
 | `POST /v1/attendance/finalise` | 15 requests per minute per user |
 | `POST /v1/attendance/check-in` | 15 requests per minute per user |
+| `POST /v1/support` | 5 requests per minute per user |
 | `POST /v1/client-errors` | 30 requests per minute per IP |
 
 Limits are stored in the database and shared across workers. Authenticated endpoints use a per-user bucket so a group sharing one mosque Wi-Fi does not exhaust the same limit. Login, handoff redemption, and client errors use the client IP. When behind Cloudflare or a reverse proxy, set `TRUST_PROXY_HEADERS=true` so the real client IP is used.
@@ -182,11 +183,26 @@ Checks appear in the response as `challenge_nonce`, `image_decode`, `duplicate_h
 - `GET /v1/account/export` returns a JSON export of the user and attendance records.
 - `DELETE /v1/account` deletes the account, records, capture sessions, mosques, and stored evidence, then clears the cookie.
 
+## Support
+
+- `GET /v1/support` returns the latest 20 support requests for the current user.
+- `POST /v1/support` creates a request:
+
+  ```json
+  {
+    "category": "attendance",
+    "subject": "Record not verified",
+    "message": "The record stayed in review after I checked in."
+  }
+  ```
+
+  Categories are `issue`, `attendance`, `question`, and `suggestion`.
+
 ## Owner
 
 Requires the authenticated user's email to be listed in `OWNER_EMAILS`.
 
-- `GET /v1/owner/overview` returns aggregate counts, users, recent records, verification checks, and the current enforcement flags.
+- `GET /v1/owner/overview` returns aggregate counts, users, recent records, verification checks, support requests, and the current enforcement flags.
 - `POST /v1/owner/attendance/{record_id}/review`
 
   ```json
@@ -194,6 +210,7 @@ Requires the authenticated user's email to be listed in `OWNER_EMAILS`.
   ```
 
   Valid actions are `approve` and `reject`. Approving a record that would create a second verified record for the same user and date returns `409`.
+- `POST /v1/owner/support/{request_id}/resolve` toggles a support request between `open` and `resolved`.
 
 ## Monitoring
 
@@ -203,7 +220,7 @@ Requires the authenticated user's email to be listed in `OWNER_EMAILS`.
 {
   "message": "render failed",
   "stack": "Error: render failed\n    at App",
-  "url": "https://app.example.com/dashboard",
+  "url": "https://jomsubuh.tech/",
   "app_version": "v0.1.0"
 }
 ```
@@ -223,7 +240,7 @@ Returns `204`. The payload is logged as a structured JSON event and is rate limi
 | `401` | Missing, expired, or revoked session. |
 | `403` | Cookie request from a disallowed origin, or owner access required. |
 | `404` | Missing or unowned resource. |
-| `409` | Replayed nonce, duplicate daily record, or a conflicting review. |
+| `409` | Replayed nonce, duplicate daily record, mosque limit reached, or a conflicting review. |
 | `413` | Request body or upload exceeds the configured limit. |
 | `422` | Schema validation error. |
 | `429` | Rate limit exceeded. `Retry-After` is set. |

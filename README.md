@@ -23,7 +23,7 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 > JomSubuh is an independent project. It is not an official JAKIM app, not an official portal of any mosque, and is not endorsed by any university. Prayer times come from the JAKIM API and mosque data comes from OpenStreetMap.
 
 > [!NOTE]
-> By default, evidence photos are processed in server memory and are not retained after verification. Device location is sent to JAKIM and OpenStreetMap for prayer times and mosque discovery. Sessions use a secure `HttpOnly` cookie. See the [Privacy Notice](https://jomsubuh.tech/privacy.html) and [Terms](https://jomsubuh.tech/terms.html).
+> By default, evidence photos are processed in server memory and are not retained after verification. Device location is sent to JAKIM and OpenStreetMap for prayer times and mosque discovery. Sessions use a secure `HttpOnly` cookie. See the [Privacy Notice](https://jomsubuh.tech/privacy) and [Terms](https://jomsubuh.tech/terms).
 
 ## Core Features
 
@@ -31,7 +31,7 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 
 - **Subuh only:** a 15-minute window after the Subuh azan until Syuruk, using JAKIM times.
 - **Automatic zone detection:** the JAKIM zone is resolved from device coordinates and reused on later visits.
-- **Any mosque:** nearby surau and mosques are found through OpenStreetMap Overpass (racing multiple mirrors with a radius-bounded Photon fallback and nearest-first deduplication), with distance and Google Maps directions.
+- **Any mosque:** nearby surau and mosques are found through a cached OpenStreetMap Overpass proxy with mirror fallback, a radius-bounded Photon fallback, and nearest-first deduplication, with distance and Google Maps directions.
 - **Registry verification:** mosque coordinates are checked against OSM before a record can become `verified`. If OSM is unavailable, the record goes to `pending_review`.
 
 ### Attendance and records
@@ -47,13 +47,14 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 - **Google SSO only:** OIDC verification on the server. No passwords are stored.
 - **HttpOnly sessions:** per-device session tracking, revoke a device, revoke other sessions, and token revocation.
 - **Export and delete:** JSON export and full account deletion including records and evidence.
-- **Owner Inspector:** the deployment owner can review, approve, or reject `pending_review` records.
+- **Support inbox:** users can send issue, attendance, question, or suggestion messages. Owners can resolve them in the Owner Inspector.
+- **Owner Inspector:** the deployment owner can review, approve, or reject `pending_review` records and manage support requests.
 
 ### PWA and UI
 
 - **Installable PWA:** installable from a mobile browser, with a Workbox service worker and an offline shell.
 - **Bilingual:** Bahasa Melayu and English.
-- **Themes:** dark, light, and an accent colour, synced across the legal pages (`privacy.html`, `terms.html`, `security.html`) via `theme-sync.js`.
+- **Themes:** dark, light, and an accent colour, synced across the legal pages via `theme-sync.js`.
 - **Responsive:** designed for phones first.
 
 ## Tutorial
@@ -79,12 +80,14 @@ This guide shows how to install JomSubuh as a PWA from Android Chrome or iPhone 
 
 - Verification happens on the server, never on the client.
 - One-time camera nonces and duplicate image checks.
-- The geofence does not grant extra distance from client-reported accuracy.
+- The geofence is fixed server-side at 150m. Clients cannot widen it, and reported accuracy never extends it.
+- Each user is capped at 100 saved mosques to bound data growth.
 - Input limits for JSON size, upload size, and image pixel count.
-- Shared rate limiting backed by the database.
+- Shared rate limiting backed by PostgreSQL locks and periodic cleanup.
+- The `/api/mosques` edge proxy is cached and rate-limited. Add a Cloudflare WAF rule for a hard edge limit.
 - The app refuses to start in production when security configuration is incomplete.
 - Security headers, CSP, HSTS, and `HttpOnly` cookies in production.
-- The Docker backend runs as a non-root user.
+- The production API is bound to loopback behind a trusted proxy, and the Docker backend runs as a non-root user.
 
 See the [Threat Model](docs/THREAT_MODEL.md) and [Security Policy](docs/SECURITY.md) for details.
 
@@ -94,6 +97,7 @@ See the [Threat Model](docs/THREAT_MODEL.md) and [Security Policy](docs/SECURITY
 
 - React 19, TypeScript 6, Vite 8, Tailwind CSS 4
 - `vite-plugin-pwa` with Workbox
+- Self-hosted Plus Jakarta Sans
 - Lucide React, Lenis
 - Vitest and Playwright
 
@@ -108,7 +112,7 @@ See the [Threat Model](docs/THREAT_MODEL.md) and [Security Policy](docs/SECURITY
 
 **Infrastructure**
 
-- Cloudflare Pages and `_headers`
+- Cloudflare Pages, Pages Functions, and `_headers`
 - Cloudflare R2 private bucket (optional)
 - Docker Compose for the backend and PostgreSQL
 - GitHub Actions, Dependabot, and an uptime workflow
@@ -157,9 +161,9 @@ JomSubuh/
 ├── docs/                    # Architecture, API, operations, security, threat model
 ├── e2e/                     # Playwright
 ├── functions/               # Cloudflare Pages mosque proxy
-├── public/                  # Icon, privacy, terms, security page, theme-sync.js, videos
+├── public/                  # Icons, fonts, 404 page, legal pages, theme-sync.js, published videos
 ├── scripts/                 # Backup and tooling
-├── video/                   # Remotion source, exports, and thumbnails (tutorial, install-pwa, promo)
+├── video/                   # Remotion source, exports, previews, thumbnails, and archive assets
 ├── src/
 │   ├── components/          # Shared components
 │   ├── features/            # auth, checkin, dashboard, landing, pwa
@@ -181,10 +185,11 @@ JomSubuh/
 | [API Reference](docs/API.md) | Endpoints, payloads, status codes, rate limits, and auth. |
 | [Threat Model](docs/THREAT_MODEL.md) | Assets, trust boundaries, threats, mitigations, residual risks, control map. |
 | [Operations](docs/OPERATIONS.md) | Deployment, migrations, backups, monitoring, key rotation, incidents, production checklist. |
-| [Security Policy](docs/SECURITY.md) | How to report vulnerabilities and a summary of security controls. |
-| [Contributing](CONTRIBUTING.md) | How to contribute, tests, and commit style. |
-| [Security Policy](SECURITY.md) | How to report vulnerabilities privately. |
+| [Security model](docs/SECURITY.md) | Security controls, limitations, and private reporting. |
+| [Contributing](docs/CONTRIBUTING.md) | How to contribute, tests, and commit style. |
+| [Security policy](SECURITY.md) | Private vulnerability reporting. |
 | [Video projects](video/README.md) | Remotion source, render commands, exports, and thumbnails. |
+| [Changelog](CHANGELOG.md) | Release history. |
 | [Privacy Notice](https://jomsubuh.tech/privacy) | Data collected, purpose, third parties, retention. |
 | [Terms](https://jomsubuh.tech/terms) | Terms of use. |
 | [Security Page](https://jomsubuh.tech/security) | User-facing security summary. |
@@ -209,6 +214,7 @@ npm test
 npm run test:e2e
 $env:PYTHONPATH="backend"; backend\.venv\Scripts\pytest.exe backend\tests -q
 backend\.venv\Scripts\ruff.exe check --config backend\ruff.toml backend\app backend\tests
+cd video; npx tsc --noEmit; cd ..
 ```
 
 ## Reporting security issues

@@ -46,6 +46,9 @@ When `VITE_GOOGLE_CLIENT_ID` is empty, the sign-in button uses the backend dev m
 | `MAX_UPLOAD_BYTES` | No | Maximum evidence upload size. |
 | `MAX_JSON_BODY_BYTES` | No | Maximum JSON request body. |
 | `MAX_IMAGE_PIXELS` | No | Maximum decoded image pixels. |
+| `DEFAULT_GEOFENCE_RADIUS_M` | No | Fixed attendance radius. Defaults to `150`; clients cannot override it. |
+| `MAX_MOSQUES_PER_USER` | No | Maximum saved mosques per user. Defaults to `100`. |
+| `OWNER_EMAILS` | Owner features | Comma-separated emails allowed to use the Owner Inspector and support inbox. |
 | `R2_*` | No | Cloudflare R2 credentials for private evidence storage. |
 
 Never commit `.env` or `.dev.vars`. Both are gitignored.
@@ -102,7 +105,7 @@ Run migrations on every deploy:
 backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
 ```
 
-A fresh production database needs the migration before the API starts. The current head is `0004_user_sessions`. The app intentionally skips `create_all` when `ENVIRONMENT=production`.
+A fresh production database needs the migration before the API starts. The current head is `0005_support_requests`. The app intentionally skips `create_all` when `ENVIRONMENT=production`.
 
 Deploy behind Caddy or another reverse proxy with `TRUST_PROXY_HEADERS=true` and keep the API port bound to loopback. Otherwise every client shares one rate-limit bucket.
 
@@ -120,6 +123,17 @@ backend\.venv\Scripts\ruff.exe check --config backend\ruff.toml backend\app back
 
 Playwright starts a local Vite server automatically. Install the browser once with `npx playwright install chromium`.
 
+For the Remotion project:
+
+```powershell
+cd video
+npm install
+npx tsc --noEmit
+npm run studio
+```
+
+See [Video projects](../video/README.md) for render and thumbnail commands.
+
 ## Deploy Frontend
 
 Cloudflare Pages is recommended because the mosque proxy is a Pages Function in `functions/`.
@@ -127,7 +141,7 @@ Cloudflare Pages is recommended because the mosque proxy is a Pages Function in 
 1. Build with the production API origin:
 
    ```powershell
-   $env:VITE_API_BASE_URL="https://api.example.com"
+   $env:VITE_API_BASE_URL="https://api.jomsubuh.tech"
    $env:VITE_GOOGLE_CLIENT_ID="..."
    npm run build
    ```
@@ -144,13 +158,13 @@ Cloudflare Pages is recommended because the mosque proxy is a Pages Function in 
 $env:POSTGRES_PASSWORD="..."
 $env:JWT_SECRET_KEY="..."
 $env:GOOGLE_CLIENT_ID="..."
-$env:CORS_ORIGINS="https://app.example.com"
-$env:OWNER_EMAILS="owner@example.com"
+$env:CORS_ORIGINS="https://jomsubuh.tech"
+$env:OWNER_EMAILS="owner@jomsubuh.tech"
 
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-The image runs migrations, starts uvicorn as a non-root user, and persists PostgreSQL data in a named volume. Terminate TLS at Cloudflare, nginx, or your platform load balancer and forward `X-Forwarded-Proto`.
+The image runs migrations, starts uvicorn as a non-root user, and persists PostgreSQL data in a named volume. The Compose file binds the API to `127.0.0.1:8000`. Terminate TLS at Cloudflare, nginx, or your platform load balancer, forward `X-Forwarded-Proto`, and keep `TRUST_PROXY_HEADERS=true` on that host.
 
 ### Manual
 

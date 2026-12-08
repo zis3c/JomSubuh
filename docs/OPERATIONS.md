@@ -7,9 +7,9 @@ This runbook covers deployment, migrations, monitoring, backups, and incidents f
 | Component | Host | Purpose |
 | :--- | :--- | :--- |
 | PWA | Cloudflare Pages | React app, Workbox service worker, privacy and terms pages |
-| Mosque proxy | Cloudflare Pages Function | Overpass multi-mirror proxy (`out center 40`) + Photon `bbox` fallback |
+| Mosque proxy | Cloudflare Pages Function | Cached Overpass proxy (`out center 40`) with sequential mirrors, Photon `bbox` fallback, and a per-IP edge limit |
 | API | FastAPI host | Auth, attendance verification, records, owner review |
-| Database | PostgreSQL or SQLite | Users, sessions, mosques, records, checks, audit events, rate limits |
+| Database | PostgreSQL or SQLite | Users, sessions, mosques, records, checks, support requests, audit events, rate limits |
 | Evidence storage | Cloudflare R2 or local folder | Optional raw photos |
 | External data | JAKIM and OpenStreetMap | Prayer times and mosque data |
 
@@ -25,7 +25,9 @@ This runbook covers deployment, migrations, monitoring, backups, and incidents f
 - `SESSION_COOKIE_SECURE=true`.
 - `SESSION_COOKIE_SAMESITE=none` only when frontend and API are on different sites.
 - `REQUIRE_MOSQUE_REGISTRY_VERIFICATION=true`.
+- `DEFAULT_GEOFENCE_RADIUS_M=150` and `MAX_MOSQUES_PER_USER=100`, unless the deployment has a documented reason to change them.
 - `STORE_RAW_EVIDENCE=false` for zero-retention, or a private R2 bucket.
+- The API is bound to `127.0.0.1` and only a trusted proxy exposes it.
 - The app refuses to start when JWT, cookie, CORS, Google Client ID, or Subuh enforcement is unsafe.
 
 ## Deploy frontend
@@ -47,7 +49,7 @@ The `Deploy Cloudflare Pages` workflow runs on every frontend change. It needs t
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | Target Cloudflare account. |
 | Variable | `VITE_API_BASE_URL` | Backend origin baked into the build. |
 | Variable | `VITE_GOOGLE_CLIENT_ID` | Google OAuth client ID baked into the build. |
-| Secret | `VITE_GOOGLE_MAPS_API_KEY` | Optional. Google Places; OpenStreetMap is used when empty. |
+| Secret | `VITE_GOOGLE_MAPS_API_KEY` | Optional and reserved. The current frontend uses OpenStreetMap only. |
 
 Add the token without pasting it into a file:
 
@@ -75,12 +77,12 @@ The job backs up PostgreSQL, copies the runtime files, rebuilds the API image, r
 $env:POSTGRES_PASSWORD='...'
 $env:JWT_SECRET_KEY='...'
 $env:GOOGLE_CLIENT_ID='...'
-$env:CORS_ORIGINS='https://app.example.com'
-$env:OWNER_EMAILS='owner@example.com'
+$env:CORS_ORIGINS='https://jomsubuh.tech'
+$env:OWNER_EMAILS='owner@jomsubuh.tech'
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-The image runs migrations and starts uvicorn as a non-root user. Terminate TLS at Cloudflare, nginx, or the platform load balancer.
+The image runs migrations and starts uvicorn as a non-root user. The API is published on `127.0.0.1:8000`; terminate TLS at Cloudflare, nginx, or the platform load balancer. Keep `TRUST_PROXY_HEADERS=true` only when that proxy overwrites the client IP headers.
 
 ### Manual
 
@@ -98,7 +100,7 @@ Production uses PostgreSQL and Alembic. The app skips `create_all` in production
 backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
 ```
 
-The current head is `0004_user_sessions`. It adds the per-device session table and the one-time iOS PWA handoff table. Run the migration before deploying the matching frontend and backend. Without it, sessions and the Safari handoff code do not work on a fresh database.
+The current head is `0005_support_requests`. It adds the support request table after the session and iOS PWA handoff migrations. Run the migration before deploying the matching frontend and backend. Without it, support requests, sessions, or the Safari handoff code do not work on a fresh database.
 
 Back up the database before a migration. Test data-changing migrations on a staging copy.
 
@@ -142,9 +144,14 @@ Never log request bodies, cookies, authorization headers, or evidence images.
 | `POST /v1/mosques` | 20/min per user |
 | `POST /v1/capture-sessions` | 20/min per user |
 | `POST /v1/attendance/finalise` and `/check-in` | 15/min per user |
+| `POST /v1/support` | 5/min per user |
 | `POST /v1/client-errors` | 30/min per IP |
 
-Limits are database-backed and shared across workers. Authenticated endpoints use per-user buckets so a mosque Wi-Fi NAT does not put every user in one bucket. Set `TRUST_PROXY_HEADERS=true` only when a trusted proxy overwrites the forwarding headers.
+Limits are database-backed and shared across workers. PostgreSQL advisory locks serialize each bucket, and a periodic cleanup removes rows older than one hour. Authenticated endpoints use per-user buckets so a mosque Wi-Fi NAT does not put every user in one bucket. Set `TRUST_PROXY_HEADERS=true` only when a trusted proxy overwrites the forwarding headers.
+
+## Cloudflare Pages Function
+
+`functions/api/mosques.ts` caches Overpass results per data center for 60 to 300 seconds, tries mirrors sequentially, and applies a best-effort limit of 60 requests per minute per IP. The Cache API is per data center and the limit is not a hard guarantee under parallel bursts. Add a Cloudflare WAF rate-limit rule for `/api/*` to enforce a hard limit at the edge.
 
 ## Data and privacy
 

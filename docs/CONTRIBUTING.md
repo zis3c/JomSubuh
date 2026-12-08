@@ -4,7 +4,7 @@ Thanks for helping improve JomSubuh. Keep changes small, tested, and privacy-con
 
 ## Setup
 
-Follow [Installation](INSTALLATION.md). Do not commit `.env`, `.dev.vars`, `*.db`, `backend/local_evidence/`, or build output.
+Follow [Installation](INSTALLATION.md). Do not commit `.env`, `.dev.vars`, `*.db`, `backend/local_evidence/`, internal planning documents, production media, or build output.
 
 ## Before opening a pull request
 
@@ -17,9 +17,15 @@ npm run test:e2e
 $env:PYTHONPATH="backend"
 backend\.venv\Scripts\pytest.exe backend\tests -q
 backend\.venv\Scripts\ruff.exe check --config backend\ruff.toml backend\app backend\tests
+cd video; npx tsc --noEmit
+cd ..
 ```
 
-Add a test when you change verification, authentication, rate limiting, storage, or any parser. Security-sensitive changes need a test that fails when the control is removed.
+Add a test when you change verification, authentication, rate limiting, storage, or any parser. Security-sensitive changes need a test that fails when the control is removed. The geofence radius, mosque limit, and daily record lock already have regression coverage; extend it when those rules change.
+
+## Documentation
+
+Write documentation in English. Use the current `jomsubuh.tech` domain in examples and links. Keep the video asset layout described in [video/README.md](../video/README.md).
 
 ## Code style
 

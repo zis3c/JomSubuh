@@ -2,7 +2,7 @@
 
 ## Overview
 
-JomSubuh is a Subuh-only Progressive Web App (PWA) with a Python FastAPI backend. It supports any surau or mosque, not a fixed campus or mosque. The assumed scale is under 200 active users, with SQLite for local development and PostgreSQL for production. Production runs two API workers; 200 simultaneous photo check-ins is a separate capacity target and needs its own load test.
+JomSubuh is a Subuh-only Progressive Web App (PWA) with a Python FastAPI backend. It supports any surau or mosque, not a fixed campus or mosque. The assumed scale is under 200 active users, with SQLite for local development and PostgreSQL for production. The Docker image runs one uvicorn worker; 200 simultaneous photo check-ins is a separate capacity target and needs its own load test.
 
 Frontend: React 19, TypeScript 6, Vite 8, Tailwind CSS 4, and `vite-plugin-pwa` (Workbox).
 
@@ -24,8 +24,8 @@ FastAPI backend
   `-- Cloudflare R2 or backend/local_evidence for raw evidence (optional)
 
 Cloudflare Pages
-  |-- static PWA assets
-  `-- /api/mosques Pages Function: Overpass proxy with CORS
+  |-- static PWA assets, `_headers`, and `404.html`
+  `-- /api/mosques Pages Function: cached Overpass proxy with a per-IP edge rate limit
 ```
 
 ## Frontend
@@ -38,18 +38,20 @@ Cloudflare Pages
 - `src/services/mosqueFinder.ts`: geolocation and OpenStreetMap Overpass search.
 - `src/services/apiClient.ts`: same-origin API client, cookie session, date export, and client error reporting.
 - `src/styles/theme.ts`: shared light/dark class helpers.
-- `vite.config.ts`: Vite build, PWA/Workbox, CSP and `_headers` generation.
+- `vite.config.ts`: Vite build, PWA/Workbox, CSP and `_headers` generation, a real `404.html`, and a dev-only clean-URL rewrite.
 
 The frontend does not persist the session token in `localStorage`. It uses the `HttpOnly` cookie and keeps a non-sensitive cached profile for faster rendering. A legacy Bearer token is migrated to a cookie on the first `GET /v1/auth/me`.
 
 ## Backend
 
 - `backend/app/auth.py`: Google OIDC verification, JWT creation, cookie session, per-device `UserSession`, and token revocation.
-- `backend/app/main.py`: HTTP routes, request size limits, security headers, JSON request logging, attendance pipeline, owner review, and account export/deletion.
+- `backend/app/main.py`: app setup, request size limits, security headers, JSON request logging, health checks, and client error reporting.
+- `backend/app/routers/`: auth, attendance, owner, and support endpoints.
+- `backend/app/helpers.py`: shared formatting, audit, handoff hashing, and daily-record checks.
 - `backend/app/verification.py`: image validation, SHA-256, 64-bit perceptual hash, Haversine geofence, and Subuh window checks.
 - `backend/app/jakim.py`: server-side JAKIM zone and prayer-time lookup with a short cache. The server does not trust client-supplied prayer times in production.
 - `backend/app/mosque_registry.py`: OpenStreetMap Overpass check for mosque coordinates, with a 30-day refresh.
-- `backend/app/rate_limit.py`: database-backed sliding-window limiter shared by all workers. Forwarded IP headers are trusted only when `TRUST_PROXY_HEADERS=true`.
+- `backend/app/rate_limit.py`: database-backed sliding-window limiter shared by all workers. PostgreSQL advisory locks serialize each bucket, and a periodic cleanup removes old rows. Forwarded IP headers are trusted only when `TRUST_PROXY_HEADERS=true`.
 - `backend/app/storage.py`: private R2 or local evidence storage with opaque keys.
 - `backend/app/streak.py`: Malaysia-date streak, best streak, and 14-day history.
 - `backend/migrations/`: Alembic baseline and schema changes. Production uses migrations, not `create_all`.
@@ -66,7 +68,7 @@ The frontend does not persist the session token in `localStorage`. It uses the `
 8. The backend checks the raw geofence distance. Reported accuracy never extends the 150m pass radius.
 9. In production, the backend fetches JAKIM times and checks the 15-minute window. If JAKIM is unavailable, the record goes to `pending_review`.
 10. The backend checks the mosque against OSM. If OSM is unavailable or the mosque is not found, the record goes to `pending_review`.
-11. Only one `verified` record per user per Malaysia date is allowed.
+11. Only one `verified` record per user per Malaysia date is allowed. A PostgreSQL row lock serializes concurrent check-ins and owner approvals.
 12. The record and verification checks are saved. Evidence is discarded in zero-retention mode, or stored privately when raw evidence is enabled.
 
 ## Authentication and sessions
@@ -91,7 +93,9 @@ The frontend does not persist the session token in `localStorage`. It uses the `
 - FastAPI adds CSP, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, and `X-Request-ID` to every response.
 - The Vite build generates `_headers` for Cloudflare Pages and copies `404.html` so unknown paths return a real 404.
 - Request body limits: `MAX_JSON_BODY_BYTES`, `MAX_UPLOAD_BYTES`, and `MAX_IMAGE_PIXELS`.
-- Rate limits cover login, mosque creation, capture sessions, attendance finalise, and client errors.
+- Rate limits cover login, mosque creation, capture sessions, attendance finalise, support requests, and client errors.
+- The `/api/mosques` Pages Function caches results per data center, tries Overpass mirrors sequentially, and applies a best-effort per-IP edge limit. Add a Cloudflare WAF rule for a hard guarantee.
+- Fonts are self-hosted. The CSP no longer allows Google Fonts; it still allows Google Identity Services.
 
 ## Monitoring
 
@@ -110,7 +114,7 @@ Exact 200-way simultaneous photo uploads are not realistic and not supported on 
 ## Third parties
 
 - **JAKIM:** `https://api.waktusolat.app` for zone detection and prayer times.
-- **OpenStreetMap Overpass & Photon fallback:** nearby mosque search (`functions/api/mosques.ts` and `src/services/mosqueFinder.ts` race four Overpass mirrors with `out center 40` across `node`, `way`, and `relation`, falling back to radius-bounded `bbox` Photon search and client-side sort-before-dedup) and server registry verification.
+- **OpenStreetMap Overpass & Photon fallback:** nearby mosque search (`functions/api/mosques.ts` caches results, tries mirrors sequentially with `out center 40` across `node`, `way`, and `relation`, and falls back to a radius-bounded `bbox` Photon search; `src/services/mosqueFinder.ts` has a direct-mirror fallback) and server registry verification.
 - **Google Identity Services:** sign-in only.
 - **Cloudflare:** Pages hosting, Pages Functions, and optional R2 storage.
 
@@ -118,16 +122,17 @@ Exact 200-way simultaneous photo uploads are not realistic and not supported on 
 
 ```text
 backend/app/       FastAPI application and security controls
-backend/migrations Alembic migrations
+backend/app/routers auth, attendance, owner, and support routes
+backend/migrations Alembic migrations (current head: 0005_support_requests)
 backend/tests/     Pytest suites
 src/               App shell, entrypoint, and providers
 src/features/      auth, checkin, dashboard, landing, pwa
 src/services/      API, JAKIM, and mosque discovery clients
 src/styles/        Tailwind entry and shared theme helpers
 e2e/               Playwright browser tests
-functions/         Cloudflare Pages Functions
-public/            Static assets, privacy, terms, security page, theme-sync.js, headers
-video/             Remotion source and per-video exports (thumbnails, previews); published videos live in public/videos/<name>/
+functions/         Cloudflare Pages Functions (`/api/mosques` proxy)
+public/            Static assets, 404 page, legal pages, fonts, icons, theme-sync.js, headers, published videos
+video/             Remotion source (shared theme and components), per-video exports, previews, thumbnails, and archive assets
 scripts/           Backup and operational tooling
 docs/              Architecture, API, operations, security, threat model
 ```
