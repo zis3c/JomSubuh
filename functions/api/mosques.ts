@@ -18,7 +18,7 @@ const OUTBOUND_HEADERS = {
 const RESULT_CACHE = 'jomsubuh-mosques';
 const RATE_LIMIT_CACHE = 'jomsubuh-rate-limit';
 const RATE_LIMIT_PER_MINUTE = 60;
-const OVERPASS_TIMEOUT_MS = 7000;
+const OVERPASS_TIMEOUT_MS = 5500;
 
 function resultCacheKey(lat: number, lng: number, radius: number): Request {
   const rLat = (Math.round(lat * 1000) / 1000).toFixed(3);
@@ -93,7 +93,7 @@ async function queryPhotonFallback(
     queries.map(async (q) => {
       const res = await fetch(
         `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&bbox=${encodeURIComponent(bbox)}&limit=20`,
-        { headers: OUTBOUND_HEADERS, signal: AbortSignal.timeout(5500) }
+        { headers: OUTBOUND_HEADERS, signal: AbortSignal.timeout(3500) }
       );
       if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
       return (await res.json()) as {

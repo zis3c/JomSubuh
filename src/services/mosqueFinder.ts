@@ -209,7 +209,7 @@ async function fetchNearbyMosquesUncached(
   // Try Cloudflare Pages Function edge proxy first (zero CORS, fastest on production)
   try {
     const proxyController = new AbortController();
-    const proxyTimer = setTimeout(() => proxyController.abort(), 10000);
+    const proxyTimer = setTimeout(() => proxyController.abort(), 11000);
     const proxyRes = await fetch(
       `/api/mosques?lat=${encodeURIComponent(qLat)}&lng=${encodeURIComponent(qLng)}&radius=${radiusMeters}`,
       { signal: proxyController.signal }
