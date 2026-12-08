@@ -174,11 +174,11 @@ export default defineConfig(({ mode }) => {
         navigateFallbackDenylist: [/^\/api\//, /^\/v1\//],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/api\.waktusolat\.app\/.*/i,
+            urlPattern: /^https:\/\/api\.waktusolat\.app\/v2\/solat\/.*/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'jakim-prayer-times',
-              networkTimeoutSeconds: 4,
+              networkTimeoutSeconds: 8,
               expiration: {
                 maxEntries: 20,
                 maxAgeSeconds: 60 * 60 * 24,

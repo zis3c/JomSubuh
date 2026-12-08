@@ -107,15 +107,30 @@ function formatDiff(seconds: number): string {
   return `${mins}m`;
 }
 
+const zoneCoordCache = new Map<string, string>();
+
 export async function detectJakimZoneByCoords(lat: number, lng: number): Promise<string | null> {
   if (DEMO_SUBUH_WINDOW) return 'WLY01';
+  const rLat = (Math.round(lat * 1000) / 1000).toFixed(3);
+  const rLng = (Math.round(lng * 1000) / 1000).toFixed(3);
+  const cacheKey = `${rLat},${rLng}`;
+  const cached = zoneCoordCache.get(cacheKey);
+  if (cached) return cached;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
   try {
-    const res = await fetch(`https://api.waktusolat.app/zones/${lat}/${lng}`);
+    const res = await fetch(`https://api.waktusolat.app/zones/${rLat}/${rLng}`, {
+      signal: controller.signal,
+    });
     if (!res.ok) return null;
     const data = (await res.json()) as { zone?: string };
+    if (data.zone) zoneCoordCache.set(cacheKey, data.zone);
     return data.zone ?? null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

@@ -156,6 +156,10 @@ async function queryOverpassMirror(
   }
 }
 
+const mosqueResultCache = new Map<string, { at: number; data: NearbyMosque[] }>();
+const inFlightMosqueQueries = new Map<string, Promise<NearbyMosque[]>>();
+const MOSQUE_CACHE_TTL_MS = 60_000;
+
 /**
  * Queries OpenStreetMap Overpass mirrors in parallel (fastest healthy mirror wins).
  */
@@ -163,6 +167,41 @@ export async function findNearbyMosques(
   lat: number,
   lng: number,
   radiusMeters = 2500
+): Promise<NearbyMosque[]> {
+  const rLat = (Math.round(lat * 1000) / 1000).toFixed(3);
+  const rLng = (Math.round(lng * 1000) / 1000).toFixed(3);
+  const cacheKey = `${rLat},${rLng},${radiusMeters}`;
+
+  const cached = mosqueResultCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < MOSQUE_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  const pending = inFlightMosqueQueries.get(cacheKey);
+  if (pending) return pending;
+
+  const task = fetchNearbyMosquesUncached(Number(rLat), Number(rLng), lat, lng, radiusMeters).then(
+    (sorted) => {
+      if (sorted.length > 0) {
+        mosqueResultCache.set(cacheKey, { at: Date.now(), data: sorted });
+      }
+      return sorted;
+    }
+  );
+  inFlightMosqueQueries.set(cacheKey, task);
+  try {
+    return await task;
+  } finally {
+    inFlightMosqueQueries.delete(cacheKey);
+  }
+}
+
+async function fetchNearbyMosquesUncached(
+  qLat: number,
+  qLng: number,
+  lat: number,
+  lng: number,
+  radiusMeters: number
 ): Promise<NearbyMosque[]> {
   let data: { elements?: OverpassElement[] } | null = null;
   let proxyAnswered = false;
@@ -173,7 +212,7 @@ export async function findNearbyMosques(
     const proxyController = new AbortController();
     const proxyTimer = setTimeout(() => proxyController.abort(), 13000);
     const proxyRes = await fetch(
-      `/api/mosques?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&radius=${radiusMeters}`,
+      `/api/mosques?lat=${encodeURIComponent(qLat)}&lng=${encodeURIComponent(qLng)}&radius=${radiusMeters}`,
       { signal: proxyController.signal }
     ).finally(() => clearTimeout(proxyTimer));
     if (proxyRes.ok) {
