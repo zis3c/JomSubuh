@@ -259,12 +259,20 @@ export default function DashboardPage({
       const coords = await getCurrentLocation();
       setUserCoords(coords);
 
-      const [detectedZone, mosques] = await Promise.all([
+      const [zoneResult, mosqueResult] = await Promise.allSettled([
         detectJakimZoneByCoords(coords.latitude, coords.longitude),
         findNearbyMosques(coords.latitude, coords.longitude, DISCOVERY_RADIUS_M),
       ]);
 
-      if (detectedZone) setZone(detectedZone);
+      if (zoneResult.status === 'fulfilled' && zoneResult.value) {
+        setZone(zoneResult.value);
+      }
+
+      if (mosqueResult.status === 'rejected') {
+        throw mosqueResult.reason;
+      }
+
+      const mosques = mosqueResult.value;
       if (mosques.length > 0) {
         setNearestMosque(mosques[0]);
         saveCachedMosque(mosques[0]);

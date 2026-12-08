@@ -27,6 +27,7 @@ export interface LandingInstallCard {
 export interface LandingFaq {
   q: string;
   a: string;
+  link?: { label: string; href: string };
 }
 
 export interface LandingContent {
@@ -192,7 +193,7 @@ export const LANDING_CONTENT: Record<LandingLang, LandingContent> = {
       },
       {
         q: 'Kenapa guna aplikasi web dan bukan muat turun dari Play Store atau App Store?',
-        a: 'Projek ini dibangunkan tanpa bajet berbayar (RM 0). Menerbitkan aplikasi di gedung rasmi memerlukan yuran pendaftaran pembangun, manakala aplikasi web membolehkan anda memasang JomSubuh terus dari pelayar telefon secara percuma.',
+        a: 'Projek ini dibangunkan secara persendirian dengan bajet kecil untuk menampung kos pelayan dan domain sahaja. Menerbitkan aplikasi di gedung rasmi memerlukan yuran pendaftaran pembangun serta semakan tambahan, manakala aplikasi web membolehkan anda memasang JomSubuh terus dari pelayar telefon secara percuma.',
       },
       {
         q: 'Adakah gambar dan rekod kehadiran saya dikongsi kepada orang ramai?',
@@ -205,6 +206,11 @@ export const LANDING_CONTENT: Record<LandingLang, LandingContent> = {
       {
         q: 'Apa bezanya JomSubuh dengan aplikasi ibadah lain seperti Qiyam App?',
         a: 'Kebanyakan aplikasi ibadah atau penjejak solat (seperti Qiyam App) merangkumi kesemua 5 waktu atau amalan sunat menggunakan tanda semak manual yang bergantung pada rekod kendiri. JomSubuh pula ialah PWA ringan (pasang terus daripada pelayar tanpa APK atau gedung aplikasi) yang memfokuskan khusus pada solat Subuh berjemaah dengan pengesahan automatik iaitu tempoh ketat 15 minit selepas azan, radius 150m dari masjid, dan foto kamera langsung.',
+      },
+      {
+        q: 'Bolehkah saya menyumbang kepada projek JomSubuh?',
+        a: 'Boleh! JomSubuh ialah projek sumber terbuka. Anda dialu-alukan untuk melaporkan pepijat, mencadangkan idea baharu, atau menghantar pull request terus di repositori GitHub di',
+        link: { label: 'github.com/zis3c/JomSubuh', href: 'https://github.com/zis3c/JomSubuh' },
       },
     ],
   },
@@ -335,7 +341,7 @@ export const LANDING_CONTENT: Record<LandingLang, LandingContent> = {
       },
       {
         q: 'Why a web app instead of Play Store or App Store?',
-        a: 'This project is built on a zero-budget (RM 0) model. Publishing on app stores requires developer registration fees, whereas a web app installs straight from your mobile browser for free.',
+        a: 'This project is independently maintained on a modest personal budget just to cover basic server and domain costs. Publishing on official app stores adds recurring developer fees and review overhead, whereas a web app installs straight from your mobile browser for free.',
       },
       {
         q: 'Are my photos or attendance records shared publicly?',
@@ -348,6 +354,11 @@ export const LANDING_CONTENT: Record<LandingLang, LandingContent> = {
       {
         q: 'How is JomSubuh different from other prayer apps like Qiyam App?',
         a: 'Most prayer or habit apps (such as Qiyam App) cover all five daily prayers using manual self-reported checkboxes and often require installing a native APK or store app. JomSubuh is a zero-install PWA focused exclusively on congregational Subuh with real-world verification: a strict 15-minute post-azan window, 150m mosque geofence, and live camera capture.',
+      },
+      {
+        q: 'Can I contribute to JomSubuh?',
+        a: 'Yes! JomSubuh is open-source. You are welcome to report bugs, suggest improvements, or submit pull requests directly on our GitHub repository at',
+        link: { label: 'github.com/zis3c/JomSubuh', href: 'https://github.com/zis3c/JomSubuh' },
       },
     ],
   },

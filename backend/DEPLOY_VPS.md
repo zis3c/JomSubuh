@@ -53,4 +53,4 @@ Kemudian bina dan *deploy* semula ke Cloudflare Pages:
 npm run build
 npx wrangler pages deploy dist --project-name=jomsubuh
 ```
-Selepas itu, iPhone dan mana-mana peranti boleh terus log masuk dan rekod Subuh di `https://jomsubuh.zis3c.dev` (atau `https://jomsubuh.pages.dev`).
+Selepas itu, iPhone dan mana-mana peranti boleh terus log masuk dan rekod Subuh di `https://jomsubuh.tech` (atau `https://jomsubuh.pages.dev`).

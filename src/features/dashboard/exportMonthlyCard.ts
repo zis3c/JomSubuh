@@ -126,7 +126,7 @@ export async function exportMonthlySubuhCard({
   ctx.textAlign = 'right';
   ctx.fillStyle = '#71717A';
   ctx.font = '500 14px "Plus Jakarta Sans", Inter, sans-serif';
-  ctx.fillText('jomsubuh.zis3c.dev', width - 72, height - 68);
+  ctx.fillText('jomsubuh.tech', width - 72, height - 68);
 
   const blob = await new Promise<Blob | null>((resolve) => {
     canvas.toBlob(resolve, 'image/png');

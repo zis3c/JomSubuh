@@ -110,7 +110,7 @@ Exact 200-way simultaneous photo uploads are not realistic and not supported on 
 ## Third parties
 
 - **JAKIM:** `https://api.waktusolat.app` for zone detection and prayer times.
-- **OpenStreetMap Overpass:** nearby mosque search and registry verification.
+- **OpenStreetMap Overpass & Photon fallback:** nearby mosque search (`functions/api/mosques.ts` and `src/services/mosqueFinder.ts` race four Overpass mirrors with `out center 40` across `node`, `way`, and `relation`, falling back to radius-bounded `bbox` Photon search and client-side sort-before-dedup) and server registry verification.
 - **Google Identity Services:** sign-in only.
 - **Cloudflare:** Pages hosting, Pages Functions, and optional R2 storage.
 
@@ -126,7 +126,8 @@ src/services/      API, JAKIM, and mosque discovery clients
 src/styles/        Tailwind entry and shared theme helpers
 e2e/               Playwright browser tests
 functions/         Cloudflare Pages Functions
-public/            Static assets, privacy, terms, security page, headers
+public/            Static assets, privacy, terms, security page, theme-sync.js, headers
+video/             Remotion compositions (tutorial, install-pwa, promo)
 scripts/           Backup and operational tooling
 docs/              Architecture, API, operations, security, threat model
 ```

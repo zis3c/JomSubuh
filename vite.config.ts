@@ -42,7 +42,7 @@ function resolveAppVersion(): string {
 }
 
 function resolveApiOrigin(envApiBase: string): string {
-  const fallback = 'https://jomsubuh-api.zis3c.dev';
+  const fallback = 'https://api.jomsubuh.tech';
   try {
     const parsed = new URL(envApiBase || fallback);
     if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
@@ -61,7 +61,7 @@ function securityHeadersPlugin(apiOrigin: string): Plugin {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org",
-    `connect-src 'self' ${apiOrigin} https://accounts.google.com https://www.googleapis.com https://api.waktusolat.app https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://nominatim.openstreetmap.org https://cloudflareinsights.com`,
+    `connect-src 'self' ${apiOrigin} https://accounts.google.com https://www.googleapis.com https://api.waktusolat.app https://overpass.private.coffee https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://nominatim.openstreetmap.org https://cloudflareinsights.com`,
     'frame-src https://accounts.google.com',
     "frame-ancestors 'none'",
     "object-src 'none'",

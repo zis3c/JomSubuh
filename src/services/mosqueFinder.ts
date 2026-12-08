@@ -129,6 +129,7 @@ interface OverpassElement {
 }
 
 const OVERPASS_MIRRORS = [
+  'https://overpass.private.coffee/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
@@ -167,9 +168,12 @@ export async function findNearbyMosques(
 
   // Try Cloudflare Pages Function edge proxy first (zero CORS, fastest on production)
   try {
+    const proxyController = new AbortController();
+    const proxyTimer = setTimeout(() => proxyController.abort(), 9500);
     const proxyRes = await fetch(
-      `/api/mosques?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&radius=${radiusMeters}`
-    );
+      `/api/mosques?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&radius=${radiusMeters}`,
+      { signal: proxyController.signal }
+    ).finally(() => clearTimeout(proxyTimer));
     if (proxyRes.ok) {
       const contentType = proxyRes.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
@@ -181,7 +185,7 @@ export async function findNearbyMosques(
   }
 
   if (!data || !Array.isArray(data.elements) || data.elements.length === 0) {
-    const query = `[out:json][timeout:6];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng}););out center 12;`;
+    const query = `[out:json][timeout:6];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng});relation["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng}););out center 40;`;
     const body = `data=${encodeURIComponent(query)}`;
 
     try {
@@ -201,8 +205,7 @@ export async function findNearbyMosques(
   }
 
   const elements = data?.elements ?? [];
-  const mosques: NearbyMosque[] = [];
-  const seenNames = new Set<string>();
+  const candidates: NearbyMosque[] = [];
 
   for (const el of elements) {
     const elLat = el.lat ?? el.center?.lat;
@@ -211,8 +214,6 @@ export async function findNearbyMosques(
 
     const rawName = el.tags?.name || el.tags?.['name:ms'] || el.tags?.['name:en'] || 'Surau / Masjid Berdekatan';
     const normalized = rawName.trim().toLowerCase();
-    if (seenNames.has(normalized)) continue;
-    seenNames.add(normalized);
 
     const isSurau =
       normalized.includes('surau') ||
@@ -222,7 +223,7 @@ export async function findNearbyMosques(
     const distanceMeters = calculateDistanceMeters(lat, lng, elLat, elLon);
     const street = el.tags?.['addr:street'] || el.tags?.['addr:city'] || '';
 
-    mosques.push({
+    candidates.push({
       id: `${el.type}-${el.id}`,
       name: rawName,
       type: isSurau ? 'surau' : 'masjid',
@@ -234,7 +235,17 @@ export async function findNearbyMosques(
     });
   }
 
-  const sorted = mosques.sort((a, b) => a.distanceMeters - b.distanceMeters).slice(0, 6);
+  // Sort by nearest distance first so name deduplication always keeps the closest match
+  candidates.sort((a, b) => a.distanceMeters - b.distanceMeters);
+  const seenNames = new Set<string>();
+  const sorted: NearbyMosque[] = [];
+  for (const mosque of candidates) {
+    const key = mosque.name.trim().toLowerCase();
+    if (seenNames.has(key)) continue;
+    seenNames.add(key);
+    sorted.push(mosque);
+    if (sorted.length >= 6) break;
+  }
   if (sorted.length > 0) {
     try {
       localStorage.setItem('jomsubuh_last_mosque', JSON.stringify(sorted[0]));

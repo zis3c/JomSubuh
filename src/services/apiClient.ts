@@ -30,7 +30,7 @@ const DEFAULT_API_BASE =
   typeof window !== 'undefined' &&
   window.location.hostname !== 'localhost' &&
   window.location.hostname !== '127.0.0.1'
-    ? 'https://jomsubuh-api.zis3c.dev'
+    ? 'https://api.jomsubuh.tech'
     : 'http://localhost:8000';
 
 const ENV_API_BASE = import.meta.env.VITE_API_BASE_URL || '';

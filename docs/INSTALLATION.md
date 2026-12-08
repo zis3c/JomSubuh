@@ -25,7 +25,7 @@ Copy-Item backend\.env.example backend\.env
 | `VITE_API_BASE_URL` | Production | HTTPS origin of the FastAPI backend. |
 | `VITE_GOOGLE_CLIENT_ID` | Real SSO | Google OAuth Web Client ID. |
 
-When `VITE_GOOGLE_CLIENT_ID` is empty, the sign-in button uses the backend dev mock with `dev:jemaah@jomsubuh.my`.
+When `VITE_GOOGLE_CLIENT_ID` is empty, the sign-in button uses the backend dev mock with `dev:jemaah@jomsubuh.tech`.
 
 ### Backend `backend/.env`
 

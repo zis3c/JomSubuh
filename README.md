@@ -17,7 +17,7 @@
 
 JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **any surau or mosque chosen by the user**. Prayer times come from JAKIM, nearby mosques are discovered through OpenStreetMap, and attendance evidence is verified by a FastAPI backend. The project is open source under the MIT License.
 
-**Live app:** [jomsubuh.zis3c.dev](https://jomsubuh.zis3c.dev)
+**Live app:** [jomsubuh.tech](https://jomsubuh.tech)
 
 > [!IMPORTANT]
 > JomSubuh is an independent project. It is not an official JAKIM app, not an official portal of any mosque, and is not endorsed by any university. Prayer times come from the JAKIM API and mosque data comes from OpenStreetMap.
@@ -31,7 +31,7 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 
 - **Subuh only:** a 15-minute window after the Subuh azan until Syuruk, using JAKIM times.
 - **Automatic zone detection:** the JAKIM zone is resolved from device coordinates and reused on later visits.
-- **Any mosque:** nearby surau and mosques are found through OpenStreetMap Overpass, with distance and Google Maps directions.
+- **Any mosque:** nearby surau and mosques are found through OpenStreetMap Overpass (racing multiple mirrors with a radius-bounded Photon fallback and nearest-first deduplication), with distance and Google Maps directions.
 - **Registry verification:** mosque coordinates are checked against OSM before a record can become `verified`. If OSM is unavailable, the record goes to `pending_review`.
 
 ### Attendance and records
@@ -53,7 +53,7 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 
 - **Installable PWA:** installable from a mobile browser, with a Workbox service worker and an offline shell.
 - **Bilingual:** Bahasa Melayu and English.
-- **Themes:** dark, light, and an accent colour.
+- **Themes:** dark, light, and an accent colour, synced across the legal pages (`privacy.html`, `terms.html`, `security.html`) via `theme-sync.js`.
 - **Responsive:** designed for phones first.
 
 ## Tutorial
@@ -61,6 +61,12 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 [![JomSubuh tutorial preview](public/videos/jomsubuh-tutorial-preview.gif)](public/videos/jomsubuh-tutorial.mp4)
 
 The preview above is an 11-second sped-up walkthrough covering all 4 steps (sign in & location, Subuh overview, live camera check-in, and verification). Click it to open the full 18-second walkthrough with click cues, also embedded on the landing page. The walkthrough is in Malay.
+
+### Install PWA & Sign In
+
+[![JomSubuh PWA install preview](public/videos/jomsubuh-install-pwa-preview.gif)](public/videos/jomsubuh-install-pwa.mp4)
+
+This guide shows how to install JomSubuh as a PWA from Android Chrome or iPhone Safari, generate an 8-digit PWA Sign-In Code in browser Settings, and sign in inside the installed app. Click the preview to open the full MP4 video, also available under the **Cara Pasang PWA** tab on the landing page.
 
 ## How It Works
 
@@ -134,7 +140,7 @@ In a second terminal:
 npm run dev
 ```
 
-Open `http://localhost:5173`. Without a Google Client ID, the sign-in button uses the dev account `dev:jemaah@jomsubuh.my`. For real Google SSO, set the same `VITE_GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_ID`.
+Open `http://localhost:5173`. Without a Google Client ID, the sign-in button uses the dev account `dev:jemaah@jomsubuh.tech`. For real Google SSO, set the same `VITE_GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_ID`.
 
 Full guide: [Installation](docs/INSTALLATION.md).
 
@@ -151,8 +157,9 @@ JomSubuh/
 ├── docs/                    # Architecture, API, operations, security, threat model
 ├── e2e/                     # Playwright
 ├── functions/               # Cloudflare Pages mosque proxy
-├── public/                  # Icon, privacy, terms, security page, headers
+├── public/                  # Icon, privacy, terms, security page, theme-sync.js, videos
 ├── scripts/                 # Backup and tooling
+├── video/                   # Remotion video projects (tutorial, install-pwa, promo)
 ├── src/
 │   ├── components/          # Shared components
 │   ├── features/            # auth, checkin, dashboard, landing, pwa

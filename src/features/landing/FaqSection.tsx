@@ -58,6 +58,20 @@ export default function FaqSection({ lang, isLight }: FaqSectionProps) {
                       } ${mutedText}`}
                     >
                       {faq.a}
+                      {faq.link && (
+                        <>
+                          {' '}
+                          <a
+                            href={faq.link.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-emerald-500 font-semibold hover:underline"
+                          >
+                            {faq.link.label}
+                          </a>
+                          .
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>

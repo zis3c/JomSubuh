@@ -137,7 +137,7 @@ export default function GoogleSignInButton({
     setLoading(true);
     setError(null);
     try {
-      const { user } = await loginWithGoogleCredential('dev:jemaah@jomsubuh.my');
+      const { user } = await loginWithGoogleCredential('dev:jemaah@jomsubuh.tech');
       onSuccess(user);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';

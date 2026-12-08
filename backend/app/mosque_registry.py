@@ -35,7 +35,7 @@ def _query_nominatim(latitude: float, longitude: float, timeout_s: float) -> boo
                 "extratags": 1,
             },
             timeout=timeout_s,
-            headers={"User-Agent": "JomSubuh/0.1 (contact@jomsubuh.zis3c.dev)"},
+            headers={"User-Agent": "JomSubuh/0.1 (contact@jomsubuh.tech)"},
         )
         res.raise_for_status()
         payload = res.json()

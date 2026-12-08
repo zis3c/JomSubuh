@@ -7,7 +7,7 @@ This runbook covers deployment, migrations, monitoring, backups, and incidents f
 | Component | Host | Purpose |
 | :--- | :--- | :--- |
 | PWA | Cloudflare Pages | React app, Workbox service worker, privacy and terms pages |
-| Mosque proxy | Cloudflare Pages Function | Overpass proxy with CORS |
+| Mosque proxy | Cloudflare Pages Function | Overpass multi-mirror proxy (`out center 40`) + Photon `bbox` fallback |
 | API | FastAPI host | Auth, attendance verification, records, owner review |
 | Database | PostgreSQL or SQLite | Users, sessions, mosques, records, checks, audit events, rate limits |
 | Evidence storage | Cloudflare R2 or local folder | Optional raw photos |
@@ -31,10 +31,10 @@ This runbook covers deployment, migrations, monitoring, backups, and incidents f
 ## Deploy frontend
 
 ```powershell
-$env:VITE_API_BASE_URL='https://api.example.com'
+$env:VITE_API_BASE_URL='https://api.jomsubuh.tech'
 $env:VITE_GOOGLE_CLIENT_ID='...'
 npm run build
-npx wrangler pages deploy dist --project-name=jomsubuh
+npx -y wrangler pages deploy dist --project-name=jomsubuh
 ```
 
 The build generates `dist/_headers` and `dist/_redirects` for Cloudflare Pages. The Pages Function in `functions/api/mosques.ts` is deployed with the same project.
