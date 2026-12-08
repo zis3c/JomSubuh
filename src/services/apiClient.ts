@@ -362,6 +362,29 @@ export interface OwnerRecentRecord {
   created_at: string;
 }
 
+export interface OwnerSupportRequest {
+  id: string;
+  user_id: string;
+  user_email: string;
+  user_name: string;
+  category: 'issue' | 'attendance' | 'question' | 'suggestion';
+  subject: string;
+  message: string;
+  status: 'open' | 'resolved';
+  created_at: string;
+  resolved_at: string | null;
+}
+
+export interface SupportRequestItem {
+  id: string;
+  category: 'issue' | 'attendance' | 'question' | 'suggestion';
+  subject: string;
+  message: string;
+  status: 'open' | 'resolved';
+  created_at: string;
+  resolved_at: string | null;
+}
+
 export interface OwnerOverview {
   total_users: number;
   total_records: number;
@@ -372,6 +395,7 @@ export interface OwnerOverview {
   enforce_subuh_window: boolean;
   users: OwnerUserItem[];
   recent_records: OwnerRecentRecord[];
+  support_requests?: OwnerSupportRequest[];
 }
 
 export async function fetchOwnerOverview(): Promise<OwnerOverview> {
@@ -426,4 +450,37 @@ export async function reviewOwnerRecord(
     }
   );
   if (!res.ok) throw new Error('Gagal menyemak rekod.');
+}
+
+export async function fetchMySupportRequests(): Promise<SupportRequestItem[]> {
+  const res = await apiFetch('/v1/support', { headers: authHeaders() });
+  if (!res.ok) return [];
+  return (await res.json()) as SupportRequestItem[];
+}
+
+export async function submitSupportRequest(payload: {
+  category: 'issue' | 'attendance' | 'question' | 'suggestion';
+  subject: string;
+  message: string;
+}): Promise<SupportRequestItem> {
+  const res = await apiFetch('/v1/support', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Gagal menghantar mesej.' }));
+    throw new Error(err.detail || 'Gagal menghantar mesej.');
+  }
+  return (await res.json()) as SupportRequestItem;
+}
+
+export async function resolveOwnerSupportRequest(requestId: string): Promise<'open' | 'resolved'> {
+  const res = await apiFetch(`/v1/owner/support/${encodeURIComponent(requestId)}/resolve`, {
+    method: 'POST',
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error('Gagal mengemas kini status.');
+  const data = (await res.json()) as { status: 'open' | 'resolved' };
+  return data.status;
 }

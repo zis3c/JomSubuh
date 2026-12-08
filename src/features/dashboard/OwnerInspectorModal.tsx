@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Crown, RefreshCw, Search, ShieldCheck, Users, X } from 'lucide-react';
+import { Activity, CheckCircle2, Crown, MessageSquare, RefreshCw, Search, ShieldCheck, Users, X } from 'lucide-react';
 import {
   fetchOwnerOverview,
+  resolveOwnerSupportRequest,
   type OwnerOverview,
   type OwnerRecentRecord,
+  type OwnerSupportRequest,
   type OwnerUserItem,
 } from '@/services/apiClient';
 import { attendanceReason } from '@/features/attendance/attendanceLabels';
@@ -40,12 +42,13 @@ export default function OwnerInspectorModal({
   const [data, setData] = useState<OwnerOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'users' | 'activity'>('users');
+  const [tab, setTab] = useState<'users' | 'activity' | 'support'>('users');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'verified' | 'pending_review' | 'rejected'>('all');
   const [visibleLimit, setVisibleLimit] = useState(20);
   const [selectedUser, setSelectedUser] = useState<OwnerUserItem | null>(null);
   const [selectedActivity, setSelectedActivity] = useState<GroupedActivity | null>(null);
+  const [selectedSupport, setSelectedSupport] = useState<OwnerSupportRequest | null>(null);
 
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [contentHeight, setContentHeight] = useState<number | undefined>(undefined);
@@ -77,6 +80,7 @@ export default function OwnerInspectorModal({
       setVisibleLimit(20);
       setSelectedUser(null);
       setSelectedActivity(null);
+      setSelectedSupport(null);
       void load();
     }
   }, [isOpen]);
@@ -140,13 +144,27 @@ export default function OwnerInspectorModal({
     });
   }, [groupedActivities, search, statusFilter]);
 
+  const filteredSupport = useMemo(() => {
+    const list = data?.support_requests ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (s) =>
+        s.subject.toLowerCase().includes(q) ||
+        s.message.toLowerCase().includes(q) ||
+        s.user_name.toLowerCase().includes(q) ||
+        s.user_email.toLowerCase().includes(q)
+    );
+  }, [data, search]);
+
   const { shouldRender, isVisible } = useModalTransition(isOpen);
 
   if (!shouldRender) return null;
 
   const hasDetail =
     (tab === 'users' && selectedUser !== null) ||
-    (tab === 'activity' && selectedActivity !== null);
+    (tab === 'activity' && selectedActivity !== null) ||
+    (tab === 'support' && selectedSupport !== null);
 
   const iconBtnClass = iconButtonClass(isLight);
   const boxClass = isLight
@@ -170,9 +188,15 @@ export default function OwnerInspectorModal({
       hour12: true,
     });
 
-  const totalMatching = tab === 'users' ? filteredUsers.length : filteredActivities.length;
+  const totalMatching =
+    tab === 'users'
+      ? filteredUsers.length
+      : tab === 'activity'
+      ? filteredActivities.length
+      : filteredSupport.length;
   const visibleUsers = filteredUsers.slice(0, visibleLimit);
   const visibleActivities = filteredActivities.slice(0, visibleLimit);
+  const visibleSupport = filteredSupport.slice(0, visibleLimit);
 
   return (
     <div
@@ -282,7 +306,7 @@ export default function OwnerInspectorModal({
 
                 {/* Tab Switcher */}
                 <div
-                  className={`grid grid-cols-2 p-1 rounded-xl border text-xs font-semibold ${
+                  className={`grid grid-cols-3 p-1 rounded-xl border text-xs font-semibold ${
                     isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#090C0B] border-white/10'
                   }`}
                 >
@@ -291,6 +315,7 @@ export default function OwnerInspectorModal({
                     onClick={() => {
                       setTab('users');
                       setSelectedActivity(null);
+                      setSelectedSupport(null);
                     }}
                     className={`h-8 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
                       tab === 'users'
@@ -308,6 +333,7 @@ export default function OwnerInspectorModal({
                     onClick={() => {
                       setTab('activity');
                       setSelectedUser(null);
+                      setSelectedSupport(null);
                     }}
                     className={`h-8 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
                       tab === 'activity'
@@ -319,6 +345,29 @@ export default function OwnerInspectorModal({
                   >
                     <Activity className="w-3.5 h-3.5" />
                     <span>{lang === 'ms' ? 'Aktiviti' : 'Activity'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('support');
+                      setSelectedUser(null);
+                      setSelectedActivity(null);
+                    }}
+                    className={`h-8 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+                      tab === 'support'
+                        ? isLight
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'bg-[#1A211F] text-emerald-400'
+                        : 'opacity-65 hover:opacity-100'
+                    }`}
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>
+                      {lang === 'ms' ? 'Aduan' : 'Requests'}
+                      {(data.support_requests?.filter((s) => s.status === 'open').length ?? 0) > 0
+                        ? ` (${data.support_requests?.filter((s) => s.status === 'open').length})`
+                        : ''}
+                    </span>
                   </button>
                 </div>
 
@@ -385,7 +434,51 @@ export default function OwnerInspectorModal({
                     data-lenis-prevent
                     className="custom-scroll max-h-60 overflow-y-auto overscroll-contain space-y-1.5 pr-1 pb-4 [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)]"
                   >
-                    {tab === 'users' ? (
+                    {tab === 'support' ? (
+                      visibleSupport.length === 0 ? (
+                        <p className="text-xs opacity-60 text-center py-6">
+                          {lang === 'ms' ? 'Tiada aduan atau soalan.' : 'No support requests yet.'}
+                        </p>
+                      ) : (
+                        visibleSupport.map((s) => {
+                          const active = selectedSupport?.id === s.id;
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => setSelectedSupport(active ? null : s)}
+                              className={`w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 text-xs transition-colors ${
+                                active
+                                  ? 'border-emerald-500/60 bg-emerald-500/10'
+                                  : `${boxClass} hover:border-emerald-500/30`
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <p className="font-bold truncate">{s.subject}</p>
+                                <p className="text-[11px] opacity-60 truncate">
+                                  {s.user_name} ({s.user_email})
+                                </p>
+                              </div>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                  s.status === 'resolved'
+                                    ? 'bg-emerald-500/15 text-emerald-500'
+                                    : 'bg-amber-500/15 text-amber-500'
+                                }`}
+                              >
+                                {s.status === 'resolved'
+                                  ? lang === 'ms'
+                                    ? 'Selesai'
+                                    : 'Resolved'
+                                  : lang === 'ms'
+                                  ? 'Dibuka'
+                                  : 'Open'}
+                              </span>
+                            </button>
+                          );
+                        })
+                      )
+                    ) : tab === 'users' ? (
                       visibleUsers.length === 0 ? (
                         <p className="text-xs opacity-60 text-center py-6">
                           {lang === 'ms' ? 'Tiada pengguna ditemui.' : 'No matching users.'}
@@ -491,11 +584,56 @@ export default function OwnerInspectorModal({
                             ? lang === 'ms'
                               ? 'Diagnostik Pengesahan'
                               : 'Verification Diagnostics'
+                            : tab === 'support'
+                            ? lang === 'ms'
+                              ? 'Butiran Permintaan'
+                              : 'Request Details'
                             : lang === 'ms'
                             ? 'Butiran Pengguna'
                             : 'User Details'}
                         </span>
                       </div>
+
+                      {tab === 'support' && selectedSupport && (
+                        <div className="space-y-2.5 text-[11px]">
+                          <div>
+                            <span className="opacity-55 block">{lang === 'ms' ? 'Daripada' : 'From'}</span>
+                            <span className="font-bold">
+                              {selectedSupport.user_name} ({selectedSupport.user_email})
+                            </span>
+                          </div>
+                          <div>
+                            <span className="opacity-55 block">{lang === 'ms' ? 'Tajuk' : 'Subject'}</span>
+                            <span className="font-bold text-xs">{selectedSupport.subject}</span>
+                          </div>
+                          <div>
+                            <span className="opacity-55 block">{lang === 'ms' ? 'Mesej' : 'Message'}</span>
+                            <p className="whitespace-pre-wrap leading-relaxed opacity-90">
+                              {selectedSupport.message}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const next = await resolveOwnerSupportRequest(selectedSupport.id);
+                              setSelectedSupport({ ...selectedSupport, status: next });
+                              void load();
+                            }}
+                            className="w-full h-8 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>
+                              {selectedSupport.status === 'resolved'
+                                ? lang === 'ms'
+                                  ? 'Buka Semula'
+                                  : 'Reopen'
+                                : lang === 'ms'
+                                ? 'Tandakan Selesai'
+                                : 'Mark Resolved'}
+                            </span>
+                          </button>
+                        </div>
+                      )}
 
                       {tab === 'users' && selectedUser && (
                         <div className="space-y-2 text-[11px]">

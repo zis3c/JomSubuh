@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session, selectinload
@@ -6,7 +8,7 @@ from ..auth import get_current_user
 from ..config import settings
 from ..database import get_db
 from ..helpers import has_verified_record_for_day, log_audit
-from ..models import AttendanceRecord, Mosque, User
+from ..models import AttendanceRecord, Mosque, SupportRequest, User
 from ..schemas import OwnerReviewRequest
 from ..storage import storage
 
@@ -84,7 +86,11 @@ def owner_overview(
         .limit(200)
     ).all()
     mosques = db.scalars(select(Mosque)).all()
+    support_rows = db.scalars(
+        select(SupportRequest).order_by(desc(SupportRequest.created_at)).limit(100)
+    ).all()
 
+    user_by_id = {u.id: u for u in users}
     user_email_by_id = {u.id: u.email for u in users}
     mosque_name_by_id = {m.id: m.name for m in mosques}
     verified_by_user: dict[str, int] = {}
@@ -141,4 +147,54 @@ def owner_overview(
             }
             for r in recent_records
         ],
+        "support_requests": [
+            {
+                "id": s.id,
+                "user_id": s.user_id,
+                "user_email": user_email_by_id.get(s.user_id, "-"),
+                "user_name": user_by_id[s.user_id].display_name if s.user_id in user_by_id else "-",
+                "category": s.category,
+                "subject": s.subject,
+                "message": s.message,
+                "status": s.status,
+                "created_at": s.created_at.isoformat(),
+                "resolved_at": s.resolved_at.isoformat() if s.resolved_at else None,
+            }
+            for s in support_rows
+        ],
     }
+
+
+@router.post("/v1/owner/support/{request_id}/resolve")
+def owner_resolve_support_request(
+    request_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.email.lower() not in settings.owner_email_list:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Owner access required.",
+        )
+
+    row = db.get(SupportRequest, request_id)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Support request not found.")
+
+    if row.status == "resolved":
+        row.status = "open"
+        row.resolved_at = None
+    else:
+        row.status = "resolved"
+        row.resolved_at = datetime.now(timezone.utc)
+
+    log_audit(
+        db,
+        current_user.id,
+        "support_request",
+        row.id,
+        "support_request_status_updated",
+        {"status": row.status},
+    )
+    db.commit()
+    return {"ok": True, "status": row.status}

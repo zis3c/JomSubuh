@@ -15,7 +15,7 @@ from .database import Base, engine, get_db
 from .helpers import handoff_hash as _handoff_hash  # noqa: F401
 from .helpers import sanitize_log_text
 from .rate_limit import extract_client_ip, limit_requests
-from .routers import attendance, auth, owner
+from .routers import attendance, auth, owner, support
 from .schemas import ClientErrorReport
 from .storage import storage
 
@@ -195,3 +195,4 @@ def report_client_error(body: ClientErrorReport, request: Request):
 app.include_router(auth.router)
 app.include_router(attendance.router)
 app.include_router(owner.router)
+app.include_router(support.router)

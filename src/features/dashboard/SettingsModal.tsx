@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Copy, Database, Download, KeyRound, LogOut, RotateCcw, Search, Smartphone, Trash2, X } from 'lucide-react';
+import { Clock, Copy, Database, Download, KeyRound, LogOut, MessageSquare, RotateCcw, Search, Send, Smartphone, Trash2, X } from 'lucide-react';
 import { useModalTransition } from '@/utils/useModalTransition';
 import { isStandalonePwa } from '@/utils/pwa';
 import {
   createPwaHandoffCode,
   fetchDeviceSessions,
+  fetchMySupportRequests,
   revokeDeviceSession,
   revokeOtherDeviceSessions,
+  submitSupportRequest,
   type AttendanceRecordItem,
   type DeviceSessionItem,
+  type SupportRequestItem,
 } from '@/services/apiClient';
 import { attendanceReason, statusLabel } from '@/features/attendance/attendanceLabels';
 
@@ -58,7 +61,14 @@ export default function SettingsModal({
   onExportData,
   onRequestDeleteAccount,
 }: SettingsModalProps) {
-  const [tab, setTab] = useState<'sessions' | 'data' | 'logs'>('sessions');
+  const [tab, setTab] = useState<'sessions' | 'data' | 'logs' | 'support'>('sessions');
+  const [supportCategory, setSupportCategory] = useState<'issue' | 'attendance' | 'question' | 'suggestion'>('question');
+  const [supportSubject, setSupportSubject] = useState('');
+  const [supportMessage, setSupportMessage] = useState('');
+  const [supportBusy, setSupportBusy] = useState(false);
+  const [supportError, setSupportError] = useState<string | null>(null);
+  const [supportSent, setSupportSent] = useState(false);
+  const [myRequests, setMyRequests] = useState<SupportRequestItem[]>([]);
   const [logSearch, setLogSearch] = useState('');
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [cacheCleared, setCacheCleared] = useState(false);
@@ -102,7 +112,22 @@ export default function SettingsModal({
   }, [isOpen, tab]);
 
   useEffect(() => {
-    if (isOpen) setTab('sessions');
+    if (!isOpen || tab !== 'support') return;
+    let active = true;
+    fetchMySupportRequests().then((rows) => {
+      if (active) setMyRequests(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, tab]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTab('sessions');
+      setSupportSent(false);
+      setSupportError(null);
+    }
   }, [isOpen]);
 
   useEffect(() => {
@@ -319,6 +344,20 @@ export default function SettingsModal({
             <Clock className="w-3.5 h-3.5 shrink-0" />
             <span>{lang === 'ms' ? 'Log Rekod' : 'Record Log'}</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('support')}
+            className={`flex-auto h-8 px-2.5 whitespace-nowrap rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+              tab === 'support'
+                ? isLight
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'bg-[#1A211F] text-emerald-400'
+                : 'opacity-65 hover:opacity-100'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+            <span>{lang === 'ms' ? 'Bantuan' : 'Help'}</span>
+          </button>
         </div>
 
         {/* Smooth Dynamic Height Wrapper */}
@@ -328,7 +367,164 @@ export default function SettingsModal({
           style={{ height: contentHeight !== undefined ? `${contentHeight}px` : 'auto' }}
         >
           <div ref={contentRef}>
-            {tab === 'logs' ? (
+            {tab === 'support' ? (
+              <div className="space-y-3">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!supportSubject.trim() || !supportMessage.trim()) return;
+                    setSupportBusy(true);
+                    setSupportError(null);
+                    setSupportSent(false);
+                    try {
+                      const created = await submitSupportRequest({
+                        category: supportCategory,
+                        subject: supportSubject.trim(),
+                        message: supportMessage.trim(),
+                      });
+                      setMyRequests((prev) => [created, ...prev]);
+                      setSupportSubject('');
+                      setSupportMessage('');
+                      setSupportSent(true);
+                    } catch (err) {
+                      setSupportError(
+                        err instanceof Error ? err.message : 'Gagal menghantar mesej.'
+                      );
+                    } finally {
+                      setSupportBusy(false);
+                    }
+                  }}
+                  className="space-y-2.5"
+                >
+                  <p className="text-[11px] opacity-70">
+                    {lang === 'ms'
+                      ? 'Tanya soalan, lapor masalah sistem, atau minta semakan rekod terus kepada pemilik.'
+                      : 'Ask a question, report a system issue, or request a check-in review directly from the owner.'}
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                    {(
+                      [
+                        { id: 'issue', ms: 'Masalah Sistem', en: 'System Issue' },
+                        { id: 'attendance', ms: 'Semakan Subuh', en: 'Subuh Review' },
+                        { id: 'question', ms: 'Soalan', en: 'Question' },
+                        { id: 'suggestion', ms: 'Cadangan', en: 'Suggestion' },
+                      ] as const
+                    ).map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setSupportCategory(cat.id)}
+                        className={`h-8 rounded-lg border font-semibold transition-colors ${
+                          supportCategory === cat.id
+                            ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-500'
+                            : isLight
+                            ? 'border-slate-200 bg-slate-50 text-slate-600'
+                            : 'border-white/10 bg-[#090C0B] text-zinc-400'
+                        }`}
+                      >
+                        {lang === 'ms' ? cat.ms : cat.en}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    value={supportSubject}
+                    onChange={(e) => setSupportSubject(e.target.value)}
+                    placeholder={lang === 'ms' ? 'Tajuk ringkas...' : 'Short subject...'}
+                    className={`w-full h-9 rounded-lg border px-3 text-xs outline-none ${
+                      isLight
+                        ? 'bg-slate-50 border-slate-200 text-slate-900'
+                        : 'bg-[#090C0B] border-white/10 text-zinc-100'
+                    }`}
+                  />
+                  <textarea
+                    required
+                    minLength={5}
+                    maxLength={1500}
+                    rows={3}
+                    value={supportMessage}
+                    onChange={(e) => setSupportMessage(e.target.value)}
+                    placeholder={
+                      lang === 'ms'
+                        ? 'Terangkan butiran (cth: tarikh, masjid, atau ralat)...'
+                        : 'Describe details (e.g. date, mosque, or error)...'
+                    }
+                    className={`w-full rounded-lg border p-2.5 text-xs outline-none resize-none ${
+                      isLight
+                        ? 'bg-slate-50 border-slate-200 text-slate-900'
+                        : 'bg-[#090C0B] border-white/10 text-zinc-100'
+                    }`}
+                  />
+                  {supportError && (
+                    <p className="text-[11px] font-semibold text-amber-500">{supportError}</p>
+                  )}
+                  {supportSent && (
+                    <p className="text-[11px] font-semibold text-emerald-500">
+                      {lang === 'ms'
+                        ? 'Mesej berjaya dihantar kepada pemilik.'
+                        : 'Message sent to the owner.'}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={supportBusy || supportSubject.trim().length < 2 || supportMessage.trim().length < 5}
+                    className="w-full h-9 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>
+                      {supportBusy
+                        ? '...'
+                        : lang === 'ms'
+                        ? 'Hantar kepada Pemilik'
+                        : 'Send to Owner'}
+                    </span>
+                  </button>
+                </form>
+
+                {myRequests.length > 0 && (
+                  <div className="space-y-1.5 pt-2 border-t border-current/10">
+                    <p className="text-[11px] font-bold opacity-75">
+                      {lang === 'ms' ? 'Permintaan Terkini' : 'Recent Requests'}
+                    </p>
+                    <div className="max-h-28 overflow-y-auto space-y-1.5 pr-1">
+                      {myRequests.map((req) => (
+                        <div
+                          key={req.id}
+                          className={`rounded-lg border px-2.5 py-2 text-[11px] flex items-center justify-between gap-2 ${
+                            isLight
+                              ? 'bg-slate-50 border-slate-200'
+                              : 'bg-[#090C0B] border-white/10'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold truncate">{req.subject}</p>
+                            <p className="text-[10px] opacity-60 truncate">{req.message}</p>
+                          </div>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                              req.status === 'resolved'
+                                ? 'bg-emerald-500/15 text-emerald-500'
+                                : 'bg-amber-500/15 text-amber-500'
+                            }`}
+                          >
+                            {req.status === 'resolved'
+                              ? lang === 'ms'
+                                ? 'Selesai'
+                                : 'Resolved'
+                              : lang === 'ms'
+                              ? 'Dibuka'
+                              : 'Open'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : tab === 'logs' ? (
               <div className="space-y-2">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />

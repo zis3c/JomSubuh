@@ -23,6 +23,7 @@ from ..models import (
     CaptureSession,
     LoginHandoff,
     Mosque,
+    SupportRequest,
     User,
     UserSession,
     new_uuid,
@@ -408,6 +409,7 @@ def delete_my_account(
     db.execute(delete(LoginHandoff).where(LoginHandoff.user_id == current_user.id))
     db.execute(delete(CaptureSession).where(CaptureSession.user_id == current_user.id))
     db.execute(delete(UserSession).where(UserSession.user_id == current_user.id))
+    db.execute(delete(SupportRequest).where(SupportRequest.user_id == current_user.id))
     db.execute(
         update(Mosque)
         .where(Mosque.created_by_user_id == current_user.id)

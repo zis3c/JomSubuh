@@ -95,3 +95,9 @@ class ClientErrorReport(BaseModel):
 
 class OwnerReviewRequest(BaseModel):
     action: str = Field(..., pattern="^(approve|reject)$")
+
+
+class SupportRequestCreate(BaseModel):
+    category: str = Field(..., pattern="^(issue|attendance|question|suggestion)$")
+    subject: str = Field(..., min_length=2, max_length=120)
+    message: str = Field(..., min_length=5, max_length=1500)
