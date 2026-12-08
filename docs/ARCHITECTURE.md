@@ -89,7 +89,7 @@ The frontend does not persist the session token in `localStorage`. It uses the `
 ## Security headers and rate limits
 
 - FastAPI adds CSP, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, and `X-Request-ID` to every response.
-- The Vite build generates `_headers` and `_redirects` for Cloudflare Pages.
+- The Vite build generates `_headers` for Cloudflare Pages and copies `404.html` so unknown paths return a real 404.
 - Request body limits: `MAX_JSON_BODY_BYTES`, `MAX_UPLOAD_BYTES`, and `MAX_IMAGE_PIXELS`.
 - Rate limits cover login, mosque creation, capture sessions, attendance finalise, and client errors.
 

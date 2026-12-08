@@ -807,6 +807,7 @@ def test_attendance_security_qa_vectors(monkeypatch):
 
 
 def test_mosque_geofence_radius_is_server_controlled():
+    from app.config import settings
     from app.database import SessionLocal
     from app.models import Mosque
 
@@ -825,7 +826,7 @@ def test_mosque_geofence_radius_is_server_controlled():
     )
     assert mosque_res.status_code == 200, mosque_res.text
     mosque = mosque_res.json()
-    assert mosque["geofence_radius_m"] == 150
+    assert mosque["geofence_radius_m"] == settings.default_geofence_radius_m
     mosque_id = mosque["id"]
 
     with SessionLocal() as db:

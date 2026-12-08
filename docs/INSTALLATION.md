@@ -133,7 +133,7 @@ Cloudflare Pages is recommended because the mosque proxy is a Pages Function in 
    ```
 
 2. Deploy `dist/` with Wrangler or the included GitHub workflow.
-3. `npm run build` generates `_headers` and `_redirects` with CSP, HSTS, and SPA fallback.
+3. `npm run build` generates `_headers` with CSP and HSTS, and copies `404.html` for unknown paths.
 4. Set the same `VITE_*` values in the deploy environment before building.
 
 ## Deploy Backend

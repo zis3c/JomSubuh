@@ -165,6 +165,7 @@ export async function findNearbyMosques(
   radiusMeters = 2500
 ): Promise<NearbyMosque[]> {
   let data: { elements?: OverpassElement[] } | null = null;
+  let proxyAnswered = false;
   let rateLimited = false;
 
   // Try Cloudflare Pages Function edge proxy first (zero CORS, fastest on production)
@@ -179,6 +180,7 @@ export async function findNearbyMosques(
       const contentType = proxyRes.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
         data = (await proxyRes.json()) as { elements?: OverpassElement[] };
+        proxyAnswered = Array.isArray(data.elements);
       }
     } else if (proxyRes.status === 429) {
       rateLimited = true;
@@ -191,7 +193,7 @@ export async function findNearbyMosques(
     throw new Error('Terlalu banyak permintaan. Sila cuba sebentar lagi.');
   }
 
-  if (!data || !Array.isArray(data.elements) || data.elements.length === 0) {
+  if (!proxyAnswered) {
     const query = `[out:json][timeout:6];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng});relation["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lng}););out center 40;`;
     const body = `data=${encodeURIComponent(query)}`;
 

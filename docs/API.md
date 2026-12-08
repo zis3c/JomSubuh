@@ -105,12 +105,11 @@ iOS Home Screen web apps block Google Identity Services. A signed-in Safari sess
   "mosque_type": "masjid",
   "latitude": 3.1419,
   "longitude": 101.6917,
-  "geofence_radius_m": 150,
   "location_source": "place_search"
 }
 ```
 
-`mosque_type` is `masjid` or `surau`. The server checks the coordinates against OpenStreetMap when `REQUIRE_MOSQUE_REGISTRY_VERIFICATION=true`.
+`mosque_type` is `masjid` or `surau`. The server always uses `DEFAULT_GEOFENCE_RADIUS_M` (150m) and ignores any client radius. The server checks the coordinates against OpenStreetMap when `REQUIRE_MOSQUE_REGISTRY_VERIFICATION=true`. Each user can save up to `MAX_MOSQUES_PER_USER` mosques (100 by default).
 
 ### `GET /v1/mosques`
 

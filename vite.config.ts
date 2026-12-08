@@ -89,6 +89,12 @@ function securityHeadersPlugin(apiOrigin: string): Plugin {
     '/videos/*',
     '  Cache-Control: public, max-age=604800',
     '',
+    '/fonts/*',
+    '  Cache-Control: public, max-age=604800',
+    '',
+    '/icons/*',
+    '  Cache-Control: public, max-age=604800',
+    '',
     '/sw.js',
     '  Cache-Control: no-cache',
     '',
@@ -134,7 +140,7 @@ export default defineConfig(({ mode }) => {
     securityHeadersPlugin(apiOrigin),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'icons/*.png', 'fonts/*.woff2'],
+      includeAssets: ['icon.svg'],
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
@@ -163,6 +169,7 @@ export default defineConfig(({ mode }) => {
         description: 'Minimalist, privacy-first PWA to build consistency in attending Subuh prayer at your nearby surau or masjid.',
         theme_color: '#04150F',
         background_color: '#04150F',
+        lang: 'ms',
         display: 'standalone',
         start_url: '/',
         icons: [

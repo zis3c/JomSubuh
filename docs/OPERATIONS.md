@@ -37,7 +37,7 @@ npm run build
 npx -y wrangler pages deploy dist --project-name=jomsubuh
 ```
 
-The build generates `dist/_headers` and `dist/_redirects` for Cloudflare Pages. The Pages Function in `functions/api/mosques.ts` is deployed with the same project.
+The build generates `dist/_headers` and `dist/404.html` for Cloudflare Pages. The Pages Function in `functions/api/mosques.ts` is deployed with the same project.
 
 The `Deploy Cloudflare Pages` workflow runs on every frontend change. It needs these repository settings:
 

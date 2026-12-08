@@ -72,19 +72,6 @@ export default function SubuhOverviewCard({
         >
           {loadingJakim ? '...' : liveSubuh?.countdownText ?? subuhWindow?.countdownText}
         </p>
-        {nearestMosque && (
-          <p className={`text-[10px] ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>
-            {lang === 'ms' ? 'Data masjid' : 'Mosque data'} ©{' '}
-            <a
-              href="https://www.openstreetmap.org/copyright"
-              target="_blank"
-              rel="noreferrer"
-              className="underline hover:text-emerald-500"
-            >
-              OpenStreetMap contributors
-            </a>
-          </p>
-        )}
       </div>
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2">
