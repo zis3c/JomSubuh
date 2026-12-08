@@ -4,7 +4,7 @@ Remotion source for three videos: the Subuh check-in tutorial, the PWA install g
 
 ## Structure
 
-Every video has its own folder in `src/` and in `exports/`. Assets used by more than one video live in `public/shared/`.
+Every video has its own folder in `src/` and in `exports/`. Each composition folder uses an entry file plus `scenes/` and `components/` when needed. Assets used by more than one video live in `public/shared/`.
 
 ```text
 video/

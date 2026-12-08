@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Logo } from '../../shared/components/Logo';
 import { COLORS, PROMO_FONT_FAMILY } from '../../shared/theme';

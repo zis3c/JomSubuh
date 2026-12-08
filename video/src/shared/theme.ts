@@ -11,18 +11,30 @@ export const inter = loadInter('normal', {
   subsets: ['latin'],
 }).fontFamily;
 
+export const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
+
+const BRAND = {
+  emerald: '#10B981',
+  emeraldBright: '#34D399',
+  emeraldDeep: '#059669',
+  emeraldInk: '#04150F',
+} as const;
+
+const NEUTRAL = {
+  text: '#F4F4F5',
+  muted: '#A1A1AA',
+} as const;
+
 export const C = {
   bg: '#070b0a',
   panel: '#0c1210',
   border: 'rgba(255,255,255,0.10)',
-  text: '#f4f4f5',
-  muted: '#a1a1aa',
-  emerald: '#10b981',
-  mint: '#34d399',
+  text: NEUTRAL.text,
+  muted: NEUTRAL.muted,
+  emerald: BRAND.emerald,
+  mint: BRAND.emeraldBright,
   iosBlue: '#0a84ff',
 } as const;
-
-export const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
 export const PROMO_FONT_FAMILY =
   "'Segoe UI Variable Display', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
@@ -36,8 +48,8 @@ export const COLORS = {
   bgPitch: '#040706',
   surfaceDark: '#111615',
   borderDark: 'rgba(255, 255, 255, 0.14)',
-  textLight: '#F4F4F5',
-  mutedDark: '#A1A1AA',
+  textLight: NEUTRAL.text,
+  mutedDark: NEUTRAL.muted,
 
   bgLight: '#FFFFFF',
   bgLightSoft: '#F8FAFC',
@@ -45,9 +57,9 @@ export const COLORS = {
   textDark: '#0F172A',
   mutedLight: '#64748B',
 
-  emerald: '#10B981',
-  emeraldBright: '#34D399',
-  emeraldDeep: '#059669',
-  emeraldInk: '#04150F',
+  emerald: BRAND.emerald,
+  emeraldBright: BRAND.emeraldBright,
+  emeraldDeep: BRAND.emeraldDeep,
+  emeraldInk: BRAND.emeraldInk,
   amber: '#F59E0B',
 } as const;
