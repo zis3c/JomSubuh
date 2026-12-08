@@ -82,7 +82,7 @@ function requestPosition(options: PositionOptions): Promise<UserCoordinates> {
   });
 }
 
-export async function getCurrentLocation(): Promise<UserCoordinates> {
+export async function getCurrentLocation(forceFresh = false): Promise<UserCoordinates> {
   if (!('geolocation' in navigator)) {
     throw new Error('Pelayar anda tidak menyokong lokasi GPS.');
   }
@@ -91,7 +91,7 @@ export async function getCurrentLocation(): Promise<UserCoordinates> {
     return await requestPosition({
       enableHighAccuracy: true,
       timeout: 7500,
-      maximumAge: 60000,
+      maximumAge: forceFresh ? 0 : 60000,
     });
   } catch (err) {
     const geoErr = err as GeolocationPositionError | undefined;

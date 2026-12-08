@@ -255,8 +255,9 @@ export default function DashboardPage({
     }
     setLocating(true);
     setLocationError(null);
+    const minSpin = new Promise((resolve) => setTimeout(resolve, 450));
     try {
-      const coords = await getCurrentLocation();
+      const coords = await getCurrentLocation(true);
       setUserCoords(coords);
 
       const [zoneResult, mosqueResult] = await Promise.allSettled([
@@ -288,6 +289,7 @@ export default function DashboardPage({
     } catch (err) {
       setLocationError(err instanceof Error ? err.message : 'Gagal mengesan lokasi.');
     } finally {
+      await minSpin;
       setLocating(false);
     }
   };
