@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { KeyRound } from 'lucide-react';
+import { KeyRound, X } from 'lucide-react';
 import {
   loginWithGoogleCredential,
   redeemPwaHandoffCode,
   type AuthUser,
 } from '@/services/apiClient';
-import { getSignInSiteOrigin, isIosStandalonePwa } from '@/utils/pwa';
+import { getSignInSiteOrigin, isStandalonePwa } from '@/utils/pwa';
 
 interface GoogleSignInButtonProps {
   onSuccess: (user: AuthUser) => void;
@@ -69,11 +69,11 @@ export default function GoogleSignInButton({
   const [handoffCode, setHandoffCode] = useState('');
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [handoffError, setHandoffError] = useState<string | null>(null);
-  const isIosStandalone = isIosStandalonePwa();
+  const isStandalone = isStandalonePwa();
   const siteOrigin = getSignInSiteOrigin();
 
   useEffect(() => {
-    if (!clientId || !btnRef.current || isIosStandalone) return;
+    if (!clientId || !btnRef.current || isStandalone) return;
 
     const initGis = () => {
       if (!window.google?.accounts?.id || !btnRef.current) return;
@@ -132,7 +132,7 @@ export default function GoogleSignInButton({
     document.head.appendChild(script);
 
     return () => script.removeEventListener('load', initGis);
-  }, [isIosStandalone, isLight, mode]);
+  }, [isStandalone, isLight, mode]);
 
   const handleDevSignIn = async () => {
     setLoading(true);
@@ -205,7 +205,7 @@ export default function GoogleSignInButton({
       ? 'Log Masuk'
       : 'Sign In';
 
-  if (isIosStandalone) {
+  if (isStandalone) {
     return (
       <>
         <button
@@ -237,35 +237,34 @@ export default function GoogleSignInButton({
                 lang === 'ms' ? 'Log masuk melalui pelayar' : 'Sign in through your browser'
               }
               onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4 animate-fade-in ${
+              className={`relative w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4 animate-fade-in ${
                 isLight
                   ? 'bg-white border-slate-200 text-slate-900'
                   : 'bg-[#111615] border-white/15 text-zinc-100'
               }`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-extrabold tracking-tight">
-                    {lang === 'ms' ? 'Log masuk melalui pelayar' : 'Sign in through your browser'}
-                  </h3>
-                  <p className="text-[11px] opacity-60 mt-1">
-                    {lang === 'ms'
-                      ? 'Aplikasi PWA menggunakan kod sekali guna daripada pelayar utama anda.'
-                      : 'Installed PWA uses a one-time code from your main browser.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setHandoffOpen(false)}
-                  aria-label="Close"
-                  className={`p-1.5 rounded-lg border transition-colors ${
-                    isLight
-                      ? 'border-slate-200 hover:bg-slate-100'
-                      : 'border-white/10 hover:bg-white/10'
-                  }`}
-                >
-                  ✕
-                </button>
+              <button
+                type="button"
+                onClick={() => setHandoffOpen(false)}
+                aria-label="Close"
+                className={`absolute top-3.5 right-3.5 w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
+                  isLight
+                    ? 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                    : 'text-zinc-400 hover:bg-white/10 hover:text-zinc-100'
+                }`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div>
+                <h3 className="text-sm font-extrabold tracking-tight pr-8">
+                  {lang === 'ms' ? 'Log masuk melalui pelayar' : 'Sign in through your browser'}
+                </h3>
+                <p className="text-[11px] opacity-60 mt-1 leading-snug">
+                  {lang === 'ms'
+                    ? 'Aplikasi PWA menggunakan kod sekali guna daripada pelayar utama anda.'
+                    : 'Installed PWA uses a one-time code from your main browser.'}
+                </p>
               </div>
 
               <ol className="space-y-2 text-xs leading-relaxed opacity-80">
