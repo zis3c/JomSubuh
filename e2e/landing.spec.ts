@@ -10,6 +10,7 @@ test('landing page renders all sections and FAQ toggles', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Keutamaan menjaga/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Gunakan seperti aplikasi telefon/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Kenapa JomSubuh dibina begini/i })).toBeVisible();
+  await expect(page.getByText(/OpenStreetMap contributors/i)).toBeVisible();
 
   const faqButton = page.getByRole('button', {
     name: /Apakah tujuan utama projek JomSubuh/i,

@@ -91,7 +91,7 @@ export const LANDING_CONTENT: Record<LandingLang, LandingContent> = {
         icon: 'map',
         span: 'md:col-span-1',
         title: 'Kesan Surau & Masjid Terdekat',
-        desc: 'Kenal pasti surau atau masjid paling hampir dengan lokasi anda lengkap dengan jarak dan pautan arah peta.',
+        desc: 'Kenal pasti surau atau masjid paling hampir dengan lokasi anda menggunakan data OpenStreetMap, lengkap dengan jarak dan pautan arah peta.',
       },
       {
         icon: 'camera',
@@ -239,7 +239,7 @@ export const LANDING_CONTENT: Record<LandingLang, LandingContent> = {
         icon: 'map',
         span: 'md:col-span-1',
         title: 'Nearest Surau & Mosque Lock',
-        desc: 'Automatically locks onto the closest surau or mosque with distance and one-tap map directions.',
+        desc: 'Automatically locks onto the closest surau or mosque using OpenStreetMap data, with distance and one-tap map directions.',
       },
       {
         icon: 'camera',

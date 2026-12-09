@@ -28,6 +28,7 @@ All notable changes to JomSubuh are documented here. The format follows [Keep a 
 - The check-in button is disabled once a record exists for the day (`Sudah Direkod`); only `rejected` records allow another attempt.
 - The Subuh badges list shows a bottom fade while more badges can be scrolled into view.
 - Landing navigation is centred and hidden below 1024px; the dashboard header height, profile control, and bottom spacing were aligned with the rest of the UI.
+- The landing page credits OpenStreetMap contributors and names OpenStreetMap as the mosque data source.
 - `/api/mosques` races the Overpass mirrors in parallel (fastest healthy mirror wins), with a radius-bounded Photon fallback and a best-effort per-IP edge limit.
 - Backend runtime dependencies are pinned, and test/lint tools moved to `backend/requirements-dev.txt`.
 - TypeScript 7, Biome, and the expanded CI pipeline. Documentation now covers the current location and mosque discovery flow.

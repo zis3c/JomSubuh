@@ -83,29 +83,49 @@ export default function LandingPage({
       <FaqSection lang={lang} isLight={isLight} />
 
       <footer
-        className={`border-t py-6 px-4 text-center text-[11px] space-y-1 ${
+        className={`border-t py-6 px-4 sm:px-6 text-[11px] leading-snug ${
           isLight ? 'border-slate-200 text-slate-500' : 'border-white/10 text-zinc-500'
         }`}
       >
-        <p>
-          JomSubuh {__APP_VERSION__} · {lang === 'ms' ? 'Oleh' : 'By'}{' '}
-          <span className={isLight ? 'text-slate-700 font-semibold' : 'text-zinc-300 font-semibold'}>
-            Radzi Zamri
-          </span>
-        </p>
-        <p className="flex items-center justify-center gap-3">
-          <a href="/privacy" className="hover:text-emerald-500 transition-colors">
-            {lang === 'ms' ? 'Privasi' : 'Privacy'}
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/terms" className="hover:text-emerald-500 transition-colors">
-            {lang === 'ms' ? 'Terma' : 'Terms'}
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/security" className="hover:text-emerald-500 transition-colors">
-            {lang === 'ms' ? 'Keselamatan' : 'Security'}
-          </a>
-        </p>
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+          <div className="space-y-1">
+            <p>
+              <span className={isLight ? 'text-slate-700 font-semibold' : 'text-zinc-300 font-semibold'}>
+                JomSubuh
+              </span>{' '}
+              <span className="opacity-75">{__APP_VERSION__}</span> · {lang === 'ms' ? 'Oleh' : 'By'}{' '}
+              <span className={isLight ? 'text-slate-700 font-semibold' : 'text-zinc-300 font-semibold'}>
+                Radzi Zamri
+              </span>
+            </p>
+            <p className="text-[10px] opacity-75">
+              {lang === 'ms' ? 'Data masjid ' : 'Mosque data '}
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noreferrer"
+                className="underline decoration-dotted underline-offset-2 hover:text-emerald-500 transition-colors"
+              >
+                © OpenStreetMap contributors
+              </a>
+              {' · '}
+              {lang === 'ms' ? 'Waktu solat JAKIM' : 'JAKIM prayer times'}
+            </p>
+          </div>
+          <nav aria-label="Footer links" className="flex items-center gap-3 shrink-0 font-medium">
+            <a href="/privacy" className="hover:text-emerald-500 transition-colors">
+              {lang === 'ms' ? 'Privasi' : 'Privacy'}
+            </a>
+            <span aria-hidden="true" className="opacity-40">·</span>
+            <a href="/terms" className="hover:text-emerald-500 transition-colors">
+              {lang === 'ms' ? 'Terma' : 'Terms'}
+            </a>
+            <span aria-hidden="true" className="opacity-40">·</span>
+            <a href="/security" className="hover:text-emerald-500 transition-colors">
+              {lang === 'ms' ? 'Keselamatan' : 'Security'}
+            </a>
+          </nav>
+        </div>
       </footer>
 
       {showBackToTop && (
