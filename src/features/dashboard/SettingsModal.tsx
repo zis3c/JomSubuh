@@ -830,8 +830,8 @@ export default function SettingsModal({
                           </p>
                           <p className="text-[10px] opacity-55 truncate">
                             {lang === 'ms'
-                              ? 'Kod 5 minit untuk log masuk PWA (iPhone/iPad)'
-                              : '5-minute code for installed PWA (iPhone/iPad)'}
+                              ? 'Kod 5 minit untuk log masuk aplikasi PWA'
+                              : '5-minute code for installed PWA sign-in'}
                           </p>
                         </div>
                       </div>

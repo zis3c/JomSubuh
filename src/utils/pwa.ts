@@ -69,10 +69,6 @@ export function isIosDevice(): boolean {
   );
 }
 
-export function isIosStandalonePwa(): boolean {
-  return isStandalonePwa() && isIosDevice();
-}
-
 export function getSignInSiteOrigin(): string {
   if (typeof window === 'undefined') return 'https://jomsubuh.tech';
   return /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)

@@ -34,16 +34,11 @@ test('tutorial section embeds the walkthrough video', async ({ page }) => {
   );
 });
 
-test('iOS standalone PWA shows browser sign-in handoff dialog', async ({ page }) => {
+test('standalone PWA shows browser sign-in handoff dialog', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window.navigator, 'standalone', {
       configurable: true,
       value: true,
-    });
-    Object.defineProperty(window.navigator, 'userAgent', {
-      configurable: true,
-      value:
-        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
     });
   });
 
@@ -53,19 +48,6 @@ test('iOS standalone PWA shows browser sign-in handoff dialog', async ({ page })
   const dialog = page.getByRole('dialog', { name: /pelayar|browser/i });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(/pelayar/i);
-});
-
-test('desktop standalone PWA does not show the iOS code modal', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window.navigator, 'standalone', {
-      configurable: true,
-      value: true,
-    });
-  });
-
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: /Log Masuk PWA|PWA Sign In/i })).toHaveCount(0);
-  await expect(page.getByRole('dialog', { name: /pelayar|browser/i })).toHaveCount(0);
 });
 
 test('theme toggle switches the landing page palette', async ({ page }) => {
