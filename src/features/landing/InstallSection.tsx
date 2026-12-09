@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Download, Smartphone } from 'lucide-react';
+import { CheckCircle2, Download, Smartphone } from 'lucide-react';
 import { cardClass, mutedTextClass } from '@/styles/theme';
+import {
+  isIosDevice,
+  isStandalonePwa,
+  subscribePwaInstallPrompt,
+  triggerPwaInstallPrompt,
+  type BeforeInstallPromptEvent,
+} from '@/utils/pwa';
 import { LANDING_CONTENT } from './landingContent';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
 
 interface InstallSectionProps {
   lang: 'ms' | 'en';
@@ -15,23 +17,22 @@ interface InstallSectionProps {
 
 export default function InstallSection({ lang, isLight }: InstallSectionProps) {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [manualTip, setManualTip] = useState(false);
   const copy = LANDING_CONTENT[lang];
   const mutedText = mutedTextClass(isLight);
+  const standalone = isStandalonePwa();
 
   useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    return subscribePwaInstallPrompt(setInstallPrompt);
   }, []);
 
   const handleInstallClick = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    if (choice.outcome === 'accepted') setInstallPrompt(null);
+    if (installPrompt) {
+      setManualTip(false);
+      await triggerPwaInstallPrompt();
+      return;
+    }
+    setManualTip((prev) => !prev);
   };
 
   return (
@@ -67,15 +68,38 @@ export default function InstallSection({ lang, isLight }: InstallSectionProps) {
           ))}
         </div>
 
-        {installPrompt && (
+        {standalone ? (
           <div className="flex justify-center">
-            <button type="button"
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500/12 text-emerald-500 border border-emerald-500/25">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>
+                {lang === 'ms'
+                  ? 'JomSubuh sudah dipasang pada peranti ini'
+                  : 'JomSubuh is already installed on this device'}
+              </span>
+            </span>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-2.5">
+            <button
+              type="button"
               onClick={() => void handleInstallClick()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-colors cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>{lang === 'ms' ? 'Pasang JomSubuh Sekarang' : 'Install JomSubuh Now'}</span>
             </button>
+            {manualTip && !installPrompt && (
+              <p className={`text-[11px] text-center max-w-md leading-snug ${mutedText}`}>
+                {isIosDevice()
+                  ? lang === 'ms'
+                    ? 'Pada iPhone/iPad, tekan ikon Kongsi (Share) di Safari dan pilih "Add to Home Screen".'
+                    : 'On iPhone/iPad, tap the Share icon in Safari and choose "Add to Home Screen".'
+                  : lang === 'ms'
+                  ? 'Jika tetingkap pasang tidak muncul automatik, buka menu pelayar (⋮) atau ikon pasang di bar alamat, lalu pilih "Install app".'
+                  : 'If the prompt does not open automatically, use your browser menu (⋮) or the install icon in the address bar and select "Install app".'}
+              </p>
+            )}
           </div>
         )}
       </div>

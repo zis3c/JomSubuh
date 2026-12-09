@@ -50,6 +50,8 @@ The `Deploy Cloudflare Pages` workflow runs on every frontend change. It needs t
 | Variable | `VITE_API_BASE_URL` | Backend origin baked into the build. |
 | Variable | `VITE_GOOGLE_CLIENT_ID` | Google OAuth client ID baked into the build. |
 
+PWA installs must use `https://jomsubuh.tech` (or the `*.pages.dev` preview domain). Retired aliases such as `jomsubuh.zis3c.dev` are not supported: remove their DNS records and any matching `CORS_ORIGINS` entries.
+
 Add the token without pasting it into a file:
 
 ```powershell

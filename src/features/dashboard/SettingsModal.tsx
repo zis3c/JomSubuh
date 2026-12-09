@@ -830,8 +830,8 @@ export default function SettingsModal({
                           </p>
                           <p className="text-[10px] opacity-55 truncate">
                             {lang === 'ms'
-                              ? 'Kod 5 minit untuk log masuk aplikasi PWA'
-                              : '5-minute code for installed PWA sign-in'}
+                              ? 'Kod 5 minit untuk log masuk PWA (iPhone/iPad)'
+                              : '5-minute code for installed PWA (iPhone/iPad)'}
                           </p>
                         </div>
                       </div>
@@ -864,12 +864,23 @@ export default function SettingsModal({
                             : 'bg-[#111615] border-white/10'
                         }`}
                       >
-                        <div className="min-w-0">
-                          <span className="font-mono text-base font-bold tracking-[0.22em] text-emerald-500 tabular-nums block leading-tight">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+                          <span className="font-mono text-base font-bold tracking-[0.2em] text-emerald-500 tabular-nums leading-none">
                             {handoffCode.code}
                           </span>
-                          <span className="text-[10px] opacity-55 tabular-nums">
-                            {lang === 'ms' ? 'Tamat dalam' : 'Expires in'}{' '}
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold tabular-nums leading-none shrink-0 ${
+                              handoffExpiresInSec <= 60
+                                ? isLight
+                                  ? 'bg-amber-50 border-amber-200 text-amber-700'
+                                  : 'bg-amber-500/10 border-amber-500/25 text-amber-300'
+                                : isLight
+                                ? 'bg-slate-100 border-slate-200 text-slate-600'
+                                : 'bg-white/[0.06] border-white/10 text-zinc-300'
+                            }`}
+                            title={lang === 'ms' ? 'Masa tamat tempoh' : 'Code expiry'}
+                          >
+                            <Clock className="w-2.5 h-2.5 opacity-75" />
                             {Math.floor(handoffExpiresInSec / 60)}:
                             {String(handoffExpiresInSec % 60).padStart(2, '0')}
                           </span>
@@ -895,7 +906,7 @@ export default function SettingsModal({
                       </div>
                     )}
                     {handoffError && (
-                      <p className={`text-[10px] font-semibold ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
+                      <p className={`text-[10px] font-semibold leading-tight ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
                         {handoffError}
                       </p>
                     )}
