@@ -285,7 +285,7 @@ export default function SettingsModal({
           <h3 id="settings-title" className="text-sm font-bold tracking-tight">
             {lang === 'ms' ? 'Tetapan' : 'Settings'}
           </h3>
-          <button
+          <button type="button"
             onClick={onClose}
             aria-label="Close"
             className={`p-1.5 rounded-lg transition-colors ${

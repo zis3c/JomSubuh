@@ -10,7 +10,6 @@ interface SubuhOverviewCardProps {
   subuhWindow: SubuhWindowInfo | null;
   loadingJakim: boolean;
   liveSubuh: { status: SubuhWindowInfo['status']; countdownText: string } | null;
-  liveNowSec?: number;
   nearestMosque: NearbyMosque | null;
   locating: boolean;
   hasRecordedToday: boolean;
@@ -24,7 +23,6 @@ export default function SubuhOverviewCard({
   subuhWindow,
   loadingJakim,
   liveSubuh,
-  liveNowSec,
   nearestMosque,
   locating,
   hasRecordedToday,
@@ -114,7 +112,7 @@ export default function SubuhOverviewCard({
           </div>
         )}
 
-        <button
+        <button type="button"
           onClick={() => {
             if (canCheckIn) onCheckIn();
           }}

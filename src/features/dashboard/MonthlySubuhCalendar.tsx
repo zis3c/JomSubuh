@@ -194,9 +194,9 @@ export default function MonthlySubuhCalendar({
 
       {/* Weekday Headers */}
       <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center shrink-0">
-        {weekdays.map((wd, idx) => (
+        {weekdays.map((wd) => (
           <div
-            key={`${wd.short}-${idx}`}
+            key={wd.full}
             className={`text-[11px] font-bold ${
               isLight ? 'text-slate-400' : 'text-zinc-500'
             }`}

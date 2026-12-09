@@ -11,6 +11,7 @@ Follow [Installation](INSTALLATION.md). Do not commit `.env`, `.dev.vars`, `*.db
 Run the same checks as CI:
 
 ```powershell
+npm run lint
 npm run typecheck
 npm test
 npm run test:e2e

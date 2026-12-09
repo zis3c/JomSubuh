@@ -441,7 +441,6 @@ export default function DashboardPage({
               subuhWindow={subuhWindow}
               loadingJakim={loadingJakim}
               liveSubuh={liveSubuh}
-              liveNowSec={liveNowSec}
               nearestMosque={nearestMosque}
               locating={locating}
               hasRecordedToday={hasRecordedToday}
@@ -567,7 +566,7 @@ export default function DashboardPage({
           }`}
         >
           <span>{locationError}</span>
-          <button
+          <button type="button"
             onClick={() => setLocationError(null)}
             aria-label="Dismiss"
             className="text-[11px] font-bold opacity-70 hover:opacity-100 shrink-0"

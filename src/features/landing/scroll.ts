@@ -7,7 +7,7 @@ export function smoothScrollToY(targetY: number) {
   const step = (now: number) => {
     const elapsed = now - startTime;
     const progress = Math.min(1, elapsed / duration);
-    const ease = 1 - Math.pow(1 - progress, 3);
+    const ease = 1 - (1 - progress) ** 3;
     window.scrollTo(0, startY + distance * ease);
     if (progress < 1) requestAnimationFrame(step);
   };

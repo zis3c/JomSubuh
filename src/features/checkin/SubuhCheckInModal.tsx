@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Camera, CheckCircle2, Clock, Loader2, MapPin, RefreshCw, ShieldCheck, X, XCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Camera, CheckCircle2, Clock, Loader2, RefreshCw, ShieldCheck, X, XCircle } from 'lucide-react';
 import { useModalTransition } from '@/utils/useModalTransition';
 import type { NearbyMosque, UserCoordinates } from '@/services/mosqueFinder';
-import { calculateDistanceMeters, getCurrentLocation } from '@/services/mosqueFinder';
+import { getCurrentLocation } from '@/services/mosqueFinder';
 import type { SubuhWindowInfo } from '@/services/jakimApi';
 import { statusLabel, attendanceReason } from '@/features/attendance/attendanceLabels';
 import {
@@ -51,9 +51,6 @@ export default function SubuhCheckInModal({
   const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
   const [sha256, setSha256] = useState<string | null>(null);
   const [coords, setCoords] = useState<UserCoordinates | null>(initialCoords);
-  const [gpsStatus, setGpsStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
-    initialCoords ? 'ready' : 'idle'
-  );
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [serverRecord, setServerRecord] = useState<AttendanceRecordItem | null>(null);
@@ -81,7 +78,9 @@ export default function SubuhCheckInModal({
 
   const stopCamera = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current.getTracks().forEach((track) => {
+        track.stop();
+      });
       streamRef.current = null;
     }
   };
@@ -122,16 +121,12 @@ export default function SubuhCheckInModal({
 
     if (initialCoords) {
       setCoords(initialCoords);
-      setGpsStatus('ready');
-    } else {
-      setGpsStatus('loading');
     }
     try {
       const loc = await getCurrentLocation();
       setCoords(loc);
-      setGpsStatus('ready');
     } catch {
-      if (!initialCoords) setGpsStatus('error');
+      // Keep the last known coordinates; the submit path validates location again.
     }
   };
 
@@ -245,16 +240,6 @@ export default function SubuhCheckInModal({
       setSubmitting(false);
     }
   };
-
-  const distanceToMosque =
-    coords && selectedMosque
-      ? calculateDistanceMeters(
-          coords.latitude,
-          coords.longitude,
-          selectedMosque.latitude,
-          selectedMosque.longitude
-        )
-      : null;
 
   return (
     <div
@@ -520,7 +505,7 @@ export default function SubuhCheckInModal({
 
           <div className="flex items-center gap-2 pt-1">
             {!capturedUrl ? (
-              <button
+              <button type="button"
                 key="capture"
                 onClick={handleCapture}
                 disabled={Boolean(cameraError)}

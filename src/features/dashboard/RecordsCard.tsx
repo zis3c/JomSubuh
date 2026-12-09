@@ -71,14 +71,14 @@ export default function RecordsCard({
             {lang === 'ms' ? 'Rekod & Lencana Subuh' : 'Subuh Records & Badges'}
           </h2>
           {currentBadge ? (
-            <button
+            <button type="button"
               onClick={onOpenBadges}
               className={`px-2 py-0.5 rounded-full border text-[11px] font-bold ${badgeSurfaceClass(currentBadge, isLight)} ${badgeTextClass(currentBadge, isLight)}`}
             >
               Lv.{currentBadge.level} {lang === 'ms' ? currentBadge.nameMs : currentBadge.nameEn}
             </button>
           ) : nextBadge ? (
-            <button
+            <button type="button"
               onClick={onOpenBadges}
               className={`px-2 py-0.5 rounded-full border text-[11px] font-medium ${
                 isLight ? 'bg-slate-50 border-slate-200 text-slate-500' : 'bg-[#090C0B] border-white/10 text-zinc-400'

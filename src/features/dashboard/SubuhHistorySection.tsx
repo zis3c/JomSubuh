@@ -185,7 +185,7 @@ export default function SubuhHistorySection({
                     : 'bg-black/20 border-emerald-500/15'
                 }`}
               >
-                <button
+                <button type="button"
                   onClick={() => setExpandedId(isExpanded ? null : item.id)}
                   aria-expanded={isExpanded}
                   className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs"
@@ -267,7 +267,7 @@ export default function SubuhHistorySection({
                         SHA-256: {item.server_sha256}
                       </p>
                       {!imagePreviews[item.id] && (
-                        <button
+                        <button type="button"
                           onClick={() => void handleLoadImage(item.id)}
                           disabled={loadingImageId === item.id}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-500/25 hover:bg-emerald-500/10 text-emerald-400 font-semibold shrink-0"
@@ -300,7 +300,7 @@ export default function SubuhHistorySection({
 
       {/* Privacy Controls (FR-01) */}
       <div className="pt-3 border-t border-emerald-500/15 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <button
+        <button type="button"
           onClick={() => void handleExport()}
           disabled={busyAction}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-500/20 px-3 py-2 font-semibold transition-colors hover:bg-emerald-500/10 disabled:opacity-60"
@@ -310,7 +310,7 @@ export default function SubuhHistorySection({
         </button>
 
         {!confirmDelete ? (
-          <button
+          <button type="button"
             onClick={() => setConfirmDelete(true)}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 font-semibold transition-colors hover:bg-rose-500/10 ${
               isLight ? 'text-rose-700' : 'text-rose-400'
@@ -324,14 +324,14 @@ export default function SubuhHistorySection({
             <span className={`font-semibold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>
               {lang === 'ms' ? 'Pasti padam semua rekod?' : 'Delete all records permanently?'}
             </span>
-            <button
+            <button type="button"
               onClick={() => void handleDelete()}
               disabled={busyAction}
               className="min-h-11 rounded-lg bg-rose-500 px-3 py-2 font-bold text-white disabled:opacity-60"
             >
               {lang === 'ms' ? 'Ya, Padam' : 'Yes, Delete'}
             </button>
-            <button
+            <button type="button"
               onClick={() => setConfirmDelete(false)}
               className="min-h-11 rounded-lg border border-emerald-500/20 px-3 py-2"
             >

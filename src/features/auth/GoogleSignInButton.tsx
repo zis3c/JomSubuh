@@ -185,7 +185,7 @@ export default function GoogleSignInButton({
       }`}
     >
       <span>{error}</span>
-      <button
+      <button type="button"
         onClick={() => setError(null)}
         aria-label="Dismiss error"
         className="text-[11px] font-bold opacity-70 hover:opacity-100 shrink-0"
@@ -350,7 +350,7 @@ export default function GoogleSignInButton({
 
   return (
     <>
-      <button
+      <button type="button"
         onClick={handleDevSignIn}
         disabled={loading}
         className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition-all ${

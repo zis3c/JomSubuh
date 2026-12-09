@@ -8,6 +8,7 @@ What problem does this change solve?
 
 ## Verification
 
+- [ ] `npm run lint`
 - [ ] `npm run typecheck`
 - [ ] `npm test`
 - [ ] `npm run build`

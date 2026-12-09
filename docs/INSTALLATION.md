@@ -68,7 +68,7 @@ Open `http://localhost:5173`.
 
 ```powershell
 python -m venv backend\.venv
-backend\.venv\Scripts\pip.exe install -r backend\requirements.txt
+backend\.venv\Scripts\pip.exe install -r backend\requirements-dev.txt
 $env:PYTHONPATH="backend"
 backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
 backend\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
@@ -185,6 +185,6 @@ Put the process behind a process manager and HTTPS proxy. Set `TRUST_PROXY_HEADE
 | API requests blocked by CORS | Origin not listed exactly in `CORS_ORIGINS` | Add the exact HTTPS origin. |
 | Cookies not sent cross-site | `SESSION_COOKIE_SAMESITE` not `none` | Set `none` and keep both sites on HTTPS. |
 | Records go to `pending_review` | JAKIM or OSM was unavailable | Check the external service and review the record later. |
-| `alembic` command not found | Dependencies not installed in the venv | Re-run `pip install -r backend\requirements.txt`. |
+| `alembic` command not found | Dependencies not installed in the venv | Re-run `pip install -r backend\requirements-dev.txt`. |
 | Playwright browser missing | Browser not downloaded | `npx playwright install chromium`. |
 | Stale PWA assets | Service worker cache | Hard reload, then verify the new deployment. |

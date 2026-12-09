@@ -61,7 +61,7 @@ export default function ConfirmModal({
       >
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-sm font-bold tracking-tight">{title}</h3>
-          <button
+          <button type="button"
             onClick={onCancel}
             aria-label="Close"
             className={`p-1 rounded-lg ${isLight ? 'hover:bg-slate-100' : 'hover:bg-white/10'}`}
@@ -75,7 +75,7 @@ export default function ConfirmModal({
         </p>
 
         <div className="flex items-center justify-end gap-2 pt-1">
-          <button
+          <button type="button"
             onClick={onCancel}
             disabled={busy}
             className={`h-9 px-3.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center justify-center ${
@@ -86,7 +86,7 @@ export default function ConfirmModal({
           >
             {cancelLabel}
           </button>
-          <button
+          <button type="button"
             onClick={onConfirm}
             disabled={busy}
             className={`h-9 px-4 rounded-lg text-xs font-bold transition-colors disabled:opacity-60 inline-flex items-center justify-center ${confirmToneClass}`}

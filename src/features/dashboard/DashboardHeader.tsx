@@ -73,7 +73,7 @@ export default function DashboardHeader({
             onOpenPassport={onOpenPassport}
           />
 
-          <button
+          <button type="button"
             onClick={onRefreshLocation}
             disabled={locating}
             title={lang === 'ms' ? 'Kesan semula lokasi & masjid' : 'Refresh location & mosque'}
@@ -83,7 +83,7 @@ export default function DashboardHeader({
             <RefreshCw className={`w-3.5 h-3.5 ${locating ? 'animate-spin text-emerald-500' : ''}`} />
           </button>
           {user.is_owner && onOpenOwner && (
-            <button
+            <button type="button"
               onClick={onOpenOwner}
               title={lang === 'ms' ? 'Pemantau Sistem Pemilik' : 'Owner Inspector'}
               aria-label="Owner Inspector"
@@ -92,7 +92,7 @@ export default function DashboardHeader({
               <Crown className="w-3.5 h-3.5" />
             </button>
           )}
-          <button
+          <button type="button"
             onClick={onOpenSettings}
             title={lang === 'ms' ? 'Tetapan' : 'Settings'}
             aria-label="Settings"

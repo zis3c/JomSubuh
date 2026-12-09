@@ -109,7 +109,7 @@ export default function LandingPage({
       </footer>
 
       {showBackToTop && (
-        <button
+        <button type="button"
           onClick={() => smoothScrollToY(0)}
           title={lang === 'ms' ? 'Kembali ke atas' : 'Back to top'}
           aria-label="Back to top"

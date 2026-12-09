@@ -69,7 +69,7 @@ export default function InstallSection({ lang, isLight }: InstallSectionProps) {
 
         {installPrompt && (
           <div className="flex justify-center">
-            <button
+            <button type="button"
               onClick={() => void handleInstallClick()}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-colors"
             >

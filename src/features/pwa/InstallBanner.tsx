@@ -53,14 +53,14 @@ export default function InstallBanner({ lang, isLight }: InstallBannerProps) {
         </p>
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
-        <button
+        <button type="button"
           onClick={() => void handleInstall()}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-emerald-500 hover:bg-emerald-400 text-emerald-950 transition-colors"
         >
           <Download className="w-3.5 h-3.5" />
           <span>{lang === 'ms' ? 'Pasang' : 'Install'}</span>
         </button>
-        <button
+        <button type="button"
           onClick={() => setDismissed(true)}
           aria-label="Dismiss install banner"
           className="p-1.5 rounded-full hover:bg-emerald-500/10 opacity-65"

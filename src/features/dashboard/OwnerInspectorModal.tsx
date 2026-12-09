@@ -127,7 +127,7 @@ export default function OwnerInspectorModal({
       (u) =>
         u.display_name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
-        (u.occupation && u.occupation.toLowerCase().includes(q))
+        (u.occupation?.toLowerCase().includes(q))
     );
   }, [data, search]);
 
@@ -139,7 +139,7 @@ export default function OwnerInspectorModal({
       return (
         r.mosque_name.toLowerCase().includes(q) ||
         r.user_email.toLowerCase().includes(q) ||
-        (r.reason_summary && r.reason_summary.toLowerCase().includes(q))
+        (r.reason_summary?.toLowerCase().includes(q))
       );
     });
   }, [groupedActivities, search, statusFilter]);

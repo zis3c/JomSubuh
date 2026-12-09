@@ -31,7 +31,7 @@ export default function FaqSection({ lang, isLight }: FaqSectionProps) {
             const isOpen = openFaq === idx;
             return (
               <div key={faq.q} className={`rounded-2xl border transition-colors ${cardClass(isLight)}`}>
-                <button
+                <button type="button"
                   onClick={() => setOpenFaq(isOpen ? null : idx)}
                   aria-expanded={isOpen}
                   aria-controls={`faq-answer-${idx}`}

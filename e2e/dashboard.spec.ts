@@ -206,7 +206,8 @@ test('settings dialog scrolls inside a fixed dashboard shell on a short screen',
   await expect
     .poll(() =>
       deleteButton.evaluate((button) => {
-        const panel = button.closest('[role="dialog"]')!.getBoundingClientRect();
+        const panel = button.closest('[role="dialog"]')?.getBoundingClientRect();
+        if (!panel) return false;
         const rect = button.getBoundingClientRect();
         return (
           panel.height <= window.innerHeight &&

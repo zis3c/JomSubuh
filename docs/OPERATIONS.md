@@ -49,7 +49,6 @@ The `Deploy Cloudflare Pages` workflow runs on every frontend change. It needs t
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | Target Cloudflare account. |
 | Variable | `VITE_API_BASE_URL` | Backend origin baked into the build. |
 | Variable | `VITE_GOOGLE_CLIENT_ID` | Google OAuth client ID baked into the build. |
-| Secret | `VITE_GOOGLE_MAPS_API_KEY` | Optional and reserved. The current frontend uses OpenStreetMap only. |
 
 Add the token without pasting it into a file:
 
@@ -59,7 +58,7 @@ gh secret set CLOUDFLARE_API_TOKEN --repo zis3c/JomSubuh
 
 The workflow stops with a clear error when a Cloudflare credential is missing.
 
-The `Deploy backend` workflow runs for changes under `backend/app`, `backend/migrations`, `backend/requirements.txt`, `backend/alembic.ini`, or `backend/Dockerfile`. It needs these repository secrets:
+The `Deploy backend` workflow runs for changes under `backend/app`, `backend/migrations`, `backend/requirements*.txt`, `backend/alembic.ini`, or `backend/Dockerfile`. It needs these repository secrets:
 
 | Secret | Purpose |
 | :--- | :--- |

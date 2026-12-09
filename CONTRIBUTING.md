@@ -7,6 +7,7 @@ Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for setup, code style, and the
 Before opening a pull request, run:
 
 ```powershell
+npm run lint
 npm run typecheck
 npm test
 npm run test:e2e
@@ -16,6 +17,8 @@ backend\.venv\Scripts\ruff.exe check --config backend\ruff.toml backend\app back
 cd video; npx tsc --noEmit
 cd ..
 ```
+
+Be kind and professional in every interaction; the [Code of Conduct](CODE_OF_CONDUCT.md) applies to all project spaces.
 
 Do not commit `.env` files, database files, evidence photos, access tokens, internal planning documents, or production host details. Documentation is written in English and uses the current `jomsubuh.tech` domain. Security reports belong in the private channel described in [SECURITY.md](SECURITY.md), not a public issue.
 

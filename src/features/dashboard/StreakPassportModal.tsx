@@ -76,7 +76,7 @@ export default function StreakPassportModal({
               </p>
             </div>
           </div>
-          <button
+          <button type="button"
             onClick={onClose}
             aria-label="Close"
             className={`p-1.5 rounded-lg border transition-colors ${iconBtnClass}`}

@@ -1,7 +1,7 @@
 # JomSubuh
 
 ![React](https://img.shields.io/badge/React-19.x-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?logo=typescript&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?logo=vite&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4.x-38B2AC?logo=tailwindcss&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-Ready-orange?logo=pwa&logoColor=white)
@@ -54,7 +54,7 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 
 - **Installable PWA:** installable from a mobile browser, with a Workbox service worker and an offline shell.
 - **Bilingual:** Bahasa Melayu and English.
-- **Themes:** dark, light, and an accent colour, synced across the legal pages via `theme-sync.js`.
+- **Themes:** dark and light, synced across the legal pages via `theme-sync.js`.
 - **Responsive:** designed for phones first.
 
 ## Tutorial
@@ -130,7 +130,7 @@ npm install
 Copy-Item .env.example .env
 
 python -m venv backend\.venv
-backend\.venv\Scripts\pip.exe install -r backend\requirements.txt
+backend\.venv\Scripts\pip.exe install -r backend\requirements-dev.txt
 Copy-Item backend\.env.example backend\.env
 
 $env:PYTHONPATH="backend"
@@ -157,7 +157,8 @@ JomSubuh/
 │   ├── migrations/          # Alembic
 │   ├── tests/               # Pytest
 │   ├── Dockerfile
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── requirements-dev.txt
 ├── docs/                    # Architecture, API, operations, security, threat model
 ├── e2e/                     # Playwright
 ├── functions/               # Cloudflare Pages mosque proxy
@@ -206,9 +207,10 @@ The full checklist is in [Operations](docs/OPERATIONS.md). In short:
 
 ## Contributing
 
-Read [Contributing](docs/CONTRIBUTING.md). Before opening a pull request:
+Read [Contributing](docs/CONTRIBUTING.md). By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Before opening a pull request:
 
 ```powershell
+npm run lint
 npm run typecheck
 npm test
 npm run test:e2e

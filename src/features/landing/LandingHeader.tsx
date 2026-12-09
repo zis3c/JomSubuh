@@ -79,13 +79,13 @@ export default function LandingHeader({
         </nav>
 
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto">
-          <button
+          <button type="button"
             onClick={() => setLang(lang === 'ms' ? 'en' : 'ms')}
             className={`h-8 px-2 sm:px-2.5 rounded-lg text-[11px] font-semibold border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
           >
             {lang === 'ms' ? 'EN' : 'BM'}
           </button>
-          <button
+          <button type="button"
             onClick={() => setIsLight(!isLight)}
             aria-label="Toggle theme"
             className={`h-8 w-8 rounded-lg border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
@@ -93,7 +93,7 @@ export default function LandingHeader({
             {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
           </button>
           {user ? (
-            <button
+            <button type="button"
               onClick={onOpenDashboard}
               title={fullName}
               className={`h-8 px-2 sm:px-2.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition-colors inline-flex items-center gap-1.5 max-w-[110px] sm:max-w-[220px] ${iconBtnClass}`}
