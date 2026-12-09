@@ -51,6 +51,7 @@ The frontend does not persist the session token in `localStorage`. It uses the `
 ## Location and mosque discovery
 
 - **Landing preview:** the hero requests a coarse position (5-second timeout, 2-minute cache) and resolves the JAKIM zone. If permission is denied, the last saved zone (`jomsubuh_last_zone`, default `WLY01`) is used silently.
+- **Zone data:** `src/services/jakimZones.json` contains the full 60-zone JAKIM list used for zone names and labels. The active zone code still comes from the JAKIM zones API, not from the list.
 - **Dashboard auto-detect:** `handleAutoDetectLocation` requests a fresh high-accuracy fix (7.5 seconds) with one network/Wi-Fi fallback (9 seconds). The last mosque from `jomsubuh_last_mosque` is shown immediately while detection runs. Zone detection and mosque discovery run in parallel.
 - **Mosque search:** the client calls the `/api/mosques` Cloudflare Pages Function first. The function caches results per data centre (300 seconds for Overpass, 120 seconds for the Photon fallback), races the Overpass mirrors in parallel with `Promise.any` (fastest healthy mirror wins), and falls back to a radius-bounded Photon `bbox` search. Its per-IP edge limit is a best-effort 60 requests per minute.
 - **Client fallbacks:** if the proxy fails or is rate-limited, the client queries the Overpass mirrors directly in parallel. If every source fails, the cached mosque is used. Client results are cached in memory for 60 seconds per rounded coordinate, and concurrent lookups for the same cell are deduplicated.

@@ -15,6 +15,7 @@ All notable changes to JomSubuh are documented here. The format follows [Keep a 
 - Biome lint, `.editorconfig`, a CI lint step, a video typecheck job, and dependency audits.
 - Code of Conduct and private vulnerability reporting. Dependabot now covers the video package and Docker; GitHub Actions are pinned by commit SHA.
 - Regression tests for the daily check-in lock and second-tab take-over.
+- The full 60-zone JAKIM list in `src/services/jakimZones.json`, used for zone names and labels when the zone API returns any Malaysian zone code.
 - Owner support inbox for user-submitted support requests, with resolve and reopen actions.
 - SEO baseline for `jomsubuh.tech`: canonical URLs, Open Graph and Twitter metadata, JSON-LD, `robots.txt`, `sitemap.xml`, PNG icons, and a real `404.html`.
 - Self-hosted Plus Jakarta Sans with a preload hint, removing the Google Fonts request.

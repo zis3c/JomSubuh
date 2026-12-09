@@ -1,3 +1,5 @@
+import jakimZones from './jakimZones.json';
+
 export interface JakimPrayerDay {
   day: number;
   hijri: string;
@@ -72,23 +74,7 @@ export interface SubuhWindowInfo {
   source: 'jakim-live' | 'fallback';
 }
 
-export const MALAYSIA_ZONES: { code: string; name: string }[] = [
-  { code: 'WLY01', name: 'Kuala Lumpur & Putrajaya' },
-  { code: 'SGR01', name: 'Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor, Shah Alam' },
-  { code: 'SGR02', name: 'Kuala Selangor, Sabak Bernam' },
-  { code: 'SGR03', name: 'Klang, Kuala Langat' },
-  { code: 'PRK02', name: 'Kuala Kangsar, Sg. Siput, Ipoh, Batu Gajah, Kampar' },
-  { code: 'PNG01', name: 'Seluruh Negeri Pulau Pinang' },
-  { code: 'JHR02', name: 'Johor Bahru, Kota Tinggi, Mersing, Kulai' },
-  { code: 'KDH01', name: 'Kota Setar, Kubang Pasu, Pokok Sena' },
-  { code: 'KTN01', name: 'Bachok, Kota Bharu, Machang, Pasir Mas, Pasir Puteh, Tanah Merah, Tumpat' },
-  { code: 'TRG01', name: 'Kuala Terengganu, Marang, Kuala Nerus' },
-  { code: 'MLK01', name: 'Seluruh Negeri Melaka' },
-  { code: 'NSN02', name: 'Jelebu, Kuala Pilah, Rembau, Seremban, Port Dickson' },
-  { code: 'PHG02', name: 'Kuantan, Pekan, Muadzam Shah' },
-  { code: 'SBH07', name: 'Kota Kinabalu, Ranau, Kota Belud, Tuaran, Penampang, Papar, Putatan' },
-  { code: 'SWK08', name: 'Kuching, Bau, Lundu, Samarahan' },
-];
+export const MALAYSIA_ZONES: { code: string; name: string }[] = jakimZones;
 
 function formatUnixTime(unixSeconds: number): string {
   const date = new Date(unixSeconds * 1000);
