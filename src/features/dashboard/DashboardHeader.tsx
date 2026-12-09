@@ -46,7 +46,7 @@ export default function DashboardHeader({
         isLight ? 'bg-white/85 border-slate-200' : 'bg-[#090C0B]/85 border-white/10'
       }`}
     >
-      <div className="max-w-5xl mx-auto h-12 sm:h-14 px-3 sm:px-6 flex items-center justify-between gap-2">
+      <div className="max-w-5xl mx-auto h-14 px-3 sm:px-6 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onGoLanding}

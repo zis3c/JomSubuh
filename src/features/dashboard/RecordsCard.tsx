@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Award, CheckCircle2, Flame } from 'lucide-react';
 import type { AttendanceRecordItem, SubuhSummary } from '@/services/apiClient';
 import { cardClass } from '@/styles/theme';
@@ -31,12 +32,40 @@ export default function RecordsCard({
   isLight,
   onOpenBadges,
 }: RecordsCardProps) {
-  const challengeTarget = 40;
-  const challengeCount = Math.min(challengeTarget, currentStreak);
-  const challengePct = Math.round((challengeCount / challengeTarget) * 100);
+  const [openStat, setOpenStat] = useState<string | null>(null);
+  const stats = [
+    {
+      key: 'current',
+      Icon: Flame,
+      value: currentStreak,
+      label: lang === 'ms' ? 'Streak semasa' : 'Current streak',
+      desc:
+        lang === 'ms'
+          ? 'Bilangan hari Subuh berturut-turut tanpa putus.'
+          : 'Consecutive Subuh days without a break.',
+    },
+    {
+      key: 'best',
+      Icon: Award,
+      value: summary?.longest_streak ?? 0,
+      label: lang === 'ms' ? 'Streak terbaik' : 'Best streak',
+      desc:
+        lang === 'ms' ? 'Rekod streak terpanjang anda.' : 'Your longest streak on record.',
+    },
+    {
+      key: 'verified',
+      Icon: CheckCircle2,
+      value: summary?.total_verified ?? 0,
+      label: lang === 'ms' ? 'Jumlah disahkan' : 'Total verified',
+      desc:
+        lang === 'ms'
+          ? 'Jumlah rekod Subuh yang telah disahkan.'
+          : 'Total Subuh records that have been verified.',
+    },
+  ];
   return (
     <div className={`rounded-2xl border p-3 sm:p-4 flex-1 flex flex-col min-h-0 gap-2 sm:gap-3 ${cardClass(isLight)}`}>
-      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 shrink-0">
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 shrink-0">
         <div className="flex items-center gap-2 flex-wrap">
           <h2 className="text-sm font-bold tracking-tight">
             {lang === 'ms' ? 'Rekod & Lencana Subuh' : 'Subuh Records & Badges'}
@@ -59,57 +88,53 @@ export default function RecordsCard({
               {lang === 'ms' ? nextBadge.nameMs : nextBadge.nameEn}
             </button>
           ) : null}
-
-          {currentStreak < challengeTarget && (
-            <div
-              title={lang === 'ms' ? 'Cabaran 40 Hari Subuh' : '40-Day Subuh Challenge'}
-              className={`hidden sm:inline-flex items-center gap-2 px-2 py-0.5 rounded-full border ${
-                isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
-              }`}
-            >
-              <div
-                className={`w-16 h-1.5 rounded-full overflow-hidden ${
-                  isLight ? 'bg-slate-200' : 'bg-white/10'
-                }`}
-              >
-                <div
-                  className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                  style={{ width: `${challengePct}%` }}
-                />
-              </div>
-              <span className="text-[11px] font-bold tabular-nums opacity-75">{challengeCount}/40</span>
-            </div>
-          )}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <div
-            title={lang === 'ms' ? 'Streak semasa' : 'Current streak'}
-            className={`px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1.5 ${
-              isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5 text-emerald-500" />
-            <span className="font-bold tabular-nums">{currentStreak}</span>
-          </div>
-          <div
-            title={lang === 'ms' ? 'Streak terbaik' : 'Best streak'}
-            className={`px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1.5 ${
-              isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
-            }`}
-          >
-            <Award className="w-3.5 h-3.5 text-emerald-500" />
-            <span className="font-bold tabular-nums">{summary?.longest_streak ?? 0}</span>
-          </div>
-          <div
-            title={lang === 'ms' ? 'Jumlah disahkan' : 'Total verified'}
-            className={`px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1.5 ${
-              isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090C0B] border-white/10'
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-            <span className="font-bold tabular-nums">{summary?.total_verified ?? 0}</span>
-          </div>
+        <div className="relative flex items-center gap-1.5">
+          {stats.map(({ key, Icon, value, label, desc }) => (
+            <button
+              key={key}
+              type="button"
+              aria-label={`${label}: ${value}`}
+              aria-expanded={openStat === key}
+              onClick={() => setOpenStat((cur) => (cur === key ? null : key))}
+              onBlur={() => setOpenStat(null)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setOpenStat(null);
+              }}
+              className={`group rounded-lg border px-2.5 py-1 text-xs flex items-center gap-1.5 outline-none cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                isLight
+                  ? 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                  : 'bg-[#090C0B] border-white/10 hover:bg-white/[0.04]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 text-emerald-500" />
+              <span className="font-bold tabular-nums">{value}</span>
+              <div
+                role="tooltip"
+                className={`pointer-events-none absolute top-full right-0 z-20 mt-2 w-44 rounded-xl border p-2.5 text-left shadow-xl transition duration-150 ${
+                  openStat === key
+                    ? 'translate-y-0 opacity-100'
+                    : 'translate-y-1 opacity-0'
+                } group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 ${
+                  isLight
+                    ? 'bg-white border-slate-200 shadow-slate-900/10'
+                    : 'bg-[#151B19] border-white/10 shadow-black/40'
+                }`}
+              >
+                <p className={`text-[11px] font-bold ${isLight ? 'text-slate-900' : 'text-zinc-100'}`}>
+                  {label}
+                </p>
+                <p
+                  className={`mt-0.5 text-[10px] leading-snug ${
+                    isLight ? 'text-slate-500' : 'text-zinc-400'
+                  }`}
+                >
+                  {desc}
+                </p>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
 

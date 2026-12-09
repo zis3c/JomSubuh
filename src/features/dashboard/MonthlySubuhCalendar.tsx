@@ -51,7 +51,7 @@ export default function MonthlySubuhCalendar({
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const todayYmd = toLocalYmd(today);
-  const [selectedYmd, setSelectedYmd] = useState<string>(todayYmd);
+  const [selectedYmd, setSelectedYmd] = useState<string | null>(todayYmd);
 
   const firstDayOfMonth = new Date(viewYear, viewMonth, 1);
   const startWeekday = firstDayOfMonth.getDay();
@@ -89,6 +89,7 @@ export default function MonthlySubuhCalendar({
   }
 
   const goPrevMonth = () => {
+    setSelectedYmd(null);
     if (viewMonth === 0) {
       setViewYear((y) => y - 1);
       setViewMonth(11);
@@ -98,6 +99,7 @@ export default function MonthlySubuhCalendar({
   };
 
   const goNextMonth = () => {
+    setSelectedYmd(null);
     if (viewMonth === 11) {
       setViewYear((y) => y + 1);
       setViewMonth(0);
@@ -107,6 +109,7 @@ export default function MonthlySubuhCalendar({
   };
 
   const goToday = () => {
+    setSelectedYmd(todayYmd);
     setViewYear(today.getFullYear());
     setViewMonth(today.getMonth());
   };
@@ -209,7 +212,7 @@ export default function MonthlySubuhCalendar({
         {cells.map((cell) => {
           const status = statusByDate.get(cell.ymd);
           const isToday = cell.ymd === todayYmd;
-          const isSelected = cell.ymd === selectedYmd;
+          const isSelected = cell.inMonth && cell.ymd === selectedYmd;
           const isVerified = status === 'verified';
           const isPending = status === 'pending_review';
 
@@ -230,7 +233,9 @@ export default function MonthlySubuhCalendar({
                     ? 'bg-emerald-500/15 ring-2 ring-emerald-500 text-emerald-700 font-bold'
                     : 'bg-emerald-500/20 ring-2 ring-emerald-400 text-emerald-300 font-bold'
                   : isPending
-                  ? 'bg-amber-500/20 text-amber-400 font-semibold'
+                  ? isLight
+                    ? 'bg-amber-100 text-amber-800 font-semibold'
+                    : 'bg-amber-500/20 text-amber-400 font-semibold'
                   : isToday
                   ? isLight
                     ? 'ring-1 ring-emerald-500/60 bg-emerald-50/50 text-emerald-700 font-bold'

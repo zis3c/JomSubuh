@@ -263,7 +263,13 @@ export default function OwnerInspectorModal({
         >
           <div ref={contentRef} className="space-y-3">
             {error && (
-              <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2">
+              <p
+                className={`text-xs rounded-xl border px-3 py-2 ${
+                  isLight
+                    ? 'border-rose-200 bg-rose-50 text-rose-800'
+                    : 'border-rose-500/30 bg-rose-500/10 text-rose-400'
+                }`}
+              >
                 {error}
               </p>
             )}

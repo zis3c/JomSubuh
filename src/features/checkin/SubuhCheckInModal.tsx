@@ -410,7 +410,13 @@ export default function SubuhCheckInModal({
           </div>
 
           {submitError && (
-            <p className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
+            <p
+              className={`text-xs rounded-xl border px-3 py-2 ${
+                isLight
+                  ? 'border-amber-200 bg-amber-50 text-amber-900'
+                  : 'border-amber-500/20 bg-amber-500/10 text-amber-300'
+              }`}
+            >
               {submitError}
             </p>
           )}

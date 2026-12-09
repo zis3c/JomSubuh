@@ -4,6 +4,7 @@ import { WifiOff } from 'lucide-react';
 import LandingPage from '@/features/landing/LandingPage';
 import ErrorPage from '@/components/ErrorPage';
 import { fetchCurrentUser, type AuthUser } from '@/services/apiClient';
+import { claimActiveTab } from '@/utils/activeTab';
 
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'));
 
@@ -205,6 +206,7 @@ export default function App() {
         setIsLight={setIsLight}
         onOpenDashboard={() => navigateView('dashboard')}
         onAuthenticated={(u) => {
+          claimActiveTab();
           updateUser(u);
           navigateView('dashboard');
         }}

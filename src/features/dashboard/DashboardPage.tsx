@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { MonitorSmartphone } from 'lucide-react';
 import {
   computeLiveSubuhCountdown,
   detectJakimZoneByCoords,
@@ -29,6 +30,8 @@ import SubuhCheckInModal from '@/features/checkin/SubuhCheckInModal';
 import SettingsModal from '@/features/dashboard/SettingsModal';
 import BadgesModal from '@/features/dashboard/BadgesModal';
 import OwnerInspectorModal from '@/features/dashboard/OwnerInspectorModal';
+import { cardClass } from '@/styles/theme';
+import { useSingleActiveTab } from '@/utils/activeTab';
 import DashboardHeader from './DashboardHeader';
 import SubuhOverviewCard from './SubuhOverviewCard';
 import RecordsCard from './RecordsCard';
@@ -63,6 +66,12 @@ const DEMO_MOSQUE: NearbyMosque = {
   distanceMeters: 12,
   googleMapsUrl: 'https://maps.google.com/?q=3.1419,101.6917',
 };
+
+function toMalaysiaDayKey(iso: string): string {
+  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/.test(iso);
+  const date = new Date(hasTimezone ? iso : `${iso}Z`);
+  return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
+}
 
 export default function DashboardPage({
   user,
@@ -124,6 +133,18 @@ export default function DashboardPage({
   const liveSubuh = subuhWindow
     ? computeLiveSubuhCountdown(subuhWindow, liveNowSec, lang)
     : null;
+
+  const { blocked: tabBlocked, takeOver: takeOverTab } = useSingleActiveTab(true);
+  const todayKey = toMalaysiaDayKey(new Date(liveNowSec * 1000).toISOString());
+  const hasRecordedToday = useMemo(
+    () =>
+      history.some(
+        (record) =>
+          record.status !== 'rejected' &&
+          toMalaysiaDayKey(record.server_received_at) === todayKey
+      ),
+    [history, todayKey]
+  );
 
   useEffect(() => {
     if (!reminderEnabled || !subuhWindow || typeof Notification === 'undefined') return;
@@ -196,9 +217,23 @@ export default function DashboardPage({
   useEffect(() => {
     fetchAttendanceHistory().then(setHistory);
     fetchAttendanceSummary().then(setSummary);
-    if (!DEMO_SUBUH_ENABLED) void handleAutoDetectLocation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!DEMO_SUBUH_ENABLED && !tabBlocked) void handleAutoDetectLocation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabBlocked]);
+
+  useEffect(() => {
+    if (!tabBlocked) return;
+    setIsCheckInOpen(false);
+    setSettingsOpen(false);
+    setBadgesOpen(false);
+    setOwnerOpen(false);
+    setPassportOpen(false);
+    setModalAction(null);
+  }, [tabBlocked]);
 
   useEffect(() => {
     let active = true;
@@ -358,32 +393,76 @@ export default function DashboardPage({
 
       <main
         data-lenis-prevent
-        className="flex-1 min-h-0 max-w-5xl w-full mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:pb-4 overflow-y-auto overscroll-contain flex flex-col gap-2.5 sm:gap-4"
+        className="flex-1 min-h-0 max-w-5xl w-full mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:pb-4 overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col gap-2.5 sm:gap-4"
       >
-        <SubuhOverviewCard
-          zone={zone}
-          subuhWindow={subuhWindow}
-          loadingJakim={loadingJakim}
-          liveSubuh={liveSubuh}
-          liveNowSec={liveNowSec}
-          nearestMosque={nearestMosque}
-          locating={locating}
-          lang={lang}
-          isLight={isLight}
-          onCheckIn={() => setIsCheckInOpen(true)}
-        />
+        {tabBlocked ? (
+          <div className="flex-1 flex items-center justify-center">
+            <div
+              className={`w-full max-w-sm rounded-2xl border p-5 text-center space-y-3 ${cardClass(isLight)}`}
+            >
+              <div
+                className={`mx-auto w-11 h-11 rounded-xl flex items-center justify-center ${
+                  isLight
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-emerald-500/12 text-emerald-400'
+                }`}
+              >
+                <MonitorSmartphone className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-extrabold tracking-tight">
+                  {lang === 'ms'
+                    ? 'JomSubuh sudah dibuka dalam tab lain'
+                    : 'JomSubuh is open in another tab'}
+                </p>
+                <p
+                  className={`text-[11px] leading-relaxed ${
+                    isLight ? 'text-slate-500' : 'text-zinc-400'
+                  }`}
+                >
+                  {lang === 'ms'
+                    ? 'Hanya satu tab boleh aktif untuk akaun ini dalam pelayar ini. Klik butang di bawah untuk teruskan di sini.'
+                    : 'Only one tab can be active for this account in this browser. Use the button below to continue here.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={takeOverTab}
+                className="w-full h-9 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold transition-colors"
+              >
+                {lang === 'ms' ? 'Guna Tab Ini' : 'Use This Tab'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <SubuhOverviewCard
+              zone={zone}
+              subuhWindow={subuhWindow}
+              loadingJakim={loadingJakim}
+              liveSubuh={liveSubuh}
+              liveNowSec={liveNowSec}
+              nearestMosque={nearestMosque}
+              locating={locating}
+              hasRecordedToday={hasRecordedToday}
+              lang={lang}
+              isLight={isLight}
+              onCheckIn={() => setIsCheckInOpen(true)}
+            />
 
-        <RecordsCard
-          history={history}
-          summary={summary}
-          currentStreak={currentStreak}
-          currentBadge={currentBadge}
-          nextBadge={nextBadge}
-          userName={user.display_name || user.email}
-          lang={lang}
-          isLight={isLight}
-          onOpenBadges={() => setBadgesOpen(true)}
-        />
+            <RecordsCard
+              history={history}
+              summary={summary}
+              currentStreak={currentStreak}
+              currentBadge={currentBadge}
+              nextBadge={nextBadge}
+              userName={user.display_name || user.email}
+              lang={lang}
+              isLight={isLight}
+              onOpenBadges={() => setBadgesOpen(true)}
+            />
+          </>
+        )}
       </main>
 
       <SubuhCheckInModal

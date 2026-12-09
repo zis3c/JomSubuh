@@ -268,7 +268,7 @@ def redeem_login_handoff(
     session_row = UserSession(
         id=new_uuid(),
         user_id=user.id,
-        device_label=parse_device_label(ua),
+        device_label=f"PWA · {parse_device_label(ua)}",
         user_agent=ua,
         created_at=now,
         last_seen_at=now,

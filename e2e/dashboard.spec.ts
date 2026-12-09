@@ -304,3 +304,79 @@ test('dashboard check-in flow captures and verifies a Subuh record', async ({ pa
 
   await expect(page.getByText('Subuh Disahkan')).toBeVisible();
 });
+
+test('check-in button is blocked once a Subuh record exists for today', async ({ page }) => {
+  await mockBackend(page);
+  await page.route('**/v1/attendance', (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    return json(route, [verifiedRecord]);
+  });
+  await page.addInitScript(
+    (cachedUser) => {
+      localStorage.setItem('jomsubuh_cached_user', JSON.stringify(cachedUser));
+      localStorage.setItem('jomsubuh_active_view', 'dashboard');
+      localStorage.setItem('jomsubuh_last_zone', 'WLY01');
+      localStorage.setItem(
+        'jomsubuh_last_mosque',
+        JSON.stringify({
+          id: 'node-1',
+          name: 'Masjid Test',
+          type: 'masjid',
+          latitude: 3.1419,
+          longitude: 101.6917,
+          distanceMeters: 40,
+          googleMapsUrl: 'https://maps.google.com/?q=3.1419,101.6917',
+        })
+      );
+    },
+    user
+  );
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Rekod & Lencana Subuh/i })).toBeVisible();
+
+  const recordedButton = page.getByRole('button', {
+    name: /Sudah Direkod|Recorded Today/i,
+  });
+  await expect(recordedButton).toBeVisible();
+  await expect(recordedButton).toBeDisabled();
+});
+
+test('a second dashboard tab is blocked and can take over', async ({ page, context }) => {
+  await context.addInitScript(
+    (cachedUser) => {
+      localStorage.setItem('jomsubuh_cached_user', JSON.stringify(cachedUser));
+      localStorage.setItem('jomsubuh_active_view', 'dashboard');
+      localStorage.setItem('jomsubuh_last_zone', 'WLY01');
+      localStorage.setItem(
+        'jomsubuh_last_mosque',
+        JSON.stringify({
+          id: 'node-1',
+          name: 'Masjid Test',
+          type: 'masjid',
+          latitude: 3.1419,
+          longitude: 101.6917,
+          distanceMeters: 40,
+          googleMapsUrl: 'https://maps.google.com/?q=3.1419,101.6917',
+        })
+      );
+    },
+    user
+  );
+  await mockBackend(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Rekod & Lencana Subuh/i })).toBeVisible();
+
+  const second = await context.newPage();
+  await mockBackend(second);
+  await second.goto('/');
+  await expect(
+    second.getByText(/JomSubuh sudah dibuka dalam tab lain|JomSubuh is open in another tab/i)
+  ).toBeVisible();
+
+  await second.getByRole('button', { name: /Guna Tab Ini|Use This Tab/i }).click();
+  await expect(second.getByRole('heading', { name: /Rekod & Lencana Subuh/i })).toBeVisible();
+  await expect(
+    page.getByText(/JomSubuh sudah dibuka dalam tab lain|JomSubuh is open in another tab/i)
+  ).toBeVisible();
+});

@@ -37,6 +37,7 @@ export default function LandingHeader({
   const iconBtnClass = iconButtonClass(isLight);
   const fullName = user?.display_name?.trim() || user?.email || '';
   const mobileName = fullName.split(/\s+/)[0];
+  const initials = (user?.display_name || user?.email || 'J').slice(0, 1).toUpperCase();
 
   return (
     <header
@@ -44,14 +45,14 @@ export default function LandingHeader({
         isLight ? 'bg-white/85 border-slate-200' : 'bg-[#090C0B]/85 border-white/10'
       }`}
     >
-      <div className="max-w-6xl mx-auto h-14 px-4 sm:px-6 grid grid-cols-2 md:grid-cols-3 items-center">
+      <div className="relative max-w-6xl mx-auto h-14 px-4 sm:px-6 flex items-center">
         <a
           href="#hero"
           onClick={(e) => {
             e.preventDefault();
             smoothScrollToY(0);
           }}
-          className="flex items-center gap-2 justify-self-start"
+          className="flex items-center gap-2 shrink-0"
         >
           <img src="/icon.svg" alt="JomSubuh" className="w-7 h-7 rounded-lg shrink-0" />
           <span className="hidden sm:inline font-bold text-sm tracking-tight">
@@ -60,7 +61,7 @@ export default function LandingHeader({
         </a>
 
         <nav
-          className={`hidden md:flex items-center justify-center gap-5 text-xs font-medium ${mutedText}`}
+          className={`hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center justify-center gap-5 whitespace-nowrap text-xs font-medium ${mutedText}`}
         >
           {NAV_ITEMS.map((item) => (
             <a
@@ -77,7 +78,7 @@ export default function LandingHeader({
           ))}
         </nav>
 
-        <div className="flex items-center gap-1 sm:gap-1.5 justify-self-end">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto">
           <button
             onClick={() => setLang(lang === 'ms' ? 'en' : 'ms')}
             className={`h-8 px-2 sm:px-2.5 rounded-lg text-[11px] font-semibold border transition-colors inline-flex items-center justify-center ${iconBtnClass}`}
@@ -97,13 +98,17 @@ export default function LandingHeader({
               title={fullName}
               className={`h-8 px-2 sm:px-2.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition-colors inline-flex items-center gap-1.5 max-w-[110px] sm:max-w-[220px] ${iconBtnClass}`}
             >
-              {user.avatar_url && (
+              {user.avatar_url ? (
                 <img
                   src={user.avatar_url}
                   alt={user.display_name || 'Profile'}
                   referrerPolicy="no-referrer"
                   className="w-5 h-5 rounded-full object-cover shrink-0"
                 />
+              ) : (
+                <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-500 text-[10px] font-bold flex items-center justify-center shrink-0">
+                  {initials}
+                </span>
               )}
               <span className="truncate sm:hidden">{mobileName}</span>
               <span className="hidden truncate sm:inline">{fullName}</span>

@@ -310,7 +310,9 @@ export default function GoogleSignInButton({
               />
 
               {handoffError && (
-                <p className="text-[11px] font-semibold text-amber-500">{handoffError}</p>
+                <p className={`text-[11px] font-semibold ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
+                  {handoffError}
+                </p>
               )}
 
               <button

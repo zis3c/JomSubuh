@@ -99,17 +99,17 @@ export default function ProfileMenu({
         }}
         aria-label={lang === 'ms' ? 'Menu profil' : 'Profile menu'}
         aria-expanded={profileOpen}
-        className={`h-8 w-8 p-0 justify-center overflow-hidden sm:h-8 sm:w-auto sm:pl-1.5 sm:pr-2.5 sm:justify-start flex items-center gap-2 rounded-full border-0 sm:border transition-colors shrink-0 ${iconBtnClass}`}
+        className={`h-8 pl-1.5 pr-1.5 sm:pr-2.5 rounded-lg border transition-colors shrink-0 flex items-center justify-center sm:justify-start gap-2 ${iconBtnClass}`}
       >
         {user.avatar_url ? (
           <img
             src={user.avatar_url}
             alt={user.display_name || 'Profile'}
             referrerPolicy="no-referrer"
-            className="h-full w-full rounded-full object-cover shrink-0 sm:h-5 sm:w-5"
+            className="h-5 w-5 rounded-full object-cover shrink-0"
           />
         ) : (
-          <span className="h-full w-full rounded-full bg-emerald-500/20 text-emerald-500 text-[10px] font-bold flex items-center justify-center shrink-0 sm:h-5 sm:w-5">
+          <span className="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-500 text-[10px] font-bold flex items-center justify-center shrink-0">
             {initials}
           </span>
         )}
@@ -197,7 +197,11 @@ export default function ProfileMenu({
             <p
               className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg ${
                 profileFeedback.ok
-                  ? 'bg-emerald-500/15 text-emerald-400'
+                  ? isLight
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-emerald-500/15 text-emerald-400'
+                  : isLight
+                  ? 'bg-amber-50 text-amber-800'
                   : 'bg-amber-500/15 text-amber-400'
               }`}
             >

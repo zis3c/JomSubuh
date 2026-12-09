@@ -13,6 +13,7 @@ interface SubuhOverviewCardProps {
   liveNowSec?: number;
   nearestMosque: NearbyMosque | null;
   locating: boolean;
+  hasRecordedToday: boolean;
   lang: 'ms' | 'en';
   isLight: boolean;
   onCheckIn: () => void;
@@ -26,6 +27,7 @@ export default function SubuhOverviewCard({
   liveNowSec,
   nearestMosque,
   locating,
+  hasRecordedToday,
   lang,
   isLight,
   onCheckIn,
@@ -33,7 +35,7 @@ export default function SubuhOverviewCard({
   const isWithinStrictRadius =
     nearestMosque !== null && nearestMosque.distanceMeters <= STRICT_ATTENDANCE_RADIUS_M;
   const isInsideSubuhWindow = (liveSubuh?.status ?? subuhWindow?.status) === 'in_window';
-  const canCheckIn = isWithinStrictRadius && isInsideSubuhWindow;
+  const canCheckIn = !hasRecordedToday && isWithinStrictRadius && isInsideSubuhWindow;
 
   const todayGlobalDate = new Date().toLocaleDateString('en-GB', {
     day: '2-digit',
@@ -46,7 +48,7 @@ export default function SubuhOverviewCard({
       className={`rounded-2xl border p-3 sm:p-5 shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4 ${cardClass(isLight)}`}
     >
       <div className="space-y-0.5 sm:space-y-1">
-        <div className="flex items-center gap-2 text-xs font-medium">
+        <div className="flex items-center gap-1.5 text-xs font-medium">
           <span className={isLight ? 'text-slate-500' : 'text-zinc-400'}>Subuh</span>
           <span
             className={`px-1.5 py-0.5 rounded text-[11px] font-semibold ${
@@ -57,8 +59,8 @@ export default function SubuhOverviewCard({
           </span>
           <span className={isLight ? 'text-slate-400' : 'text-zinc-500'}>{todayGlobalDate}</span>
         </div>
-        <div className="flex items-baseline gap-3">
-          <span className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums">
+        <div className="flex items-baseline gap-2">
+          <span className="text-[clamp(1.375rem,4vw,1.875rem)] font-extrabold tracking-tight tabular-nums">
             {loadingJakim ? '--:--' : subuhWindow?.subuhTime}
           </span>
           <span className={`text-xs tabular-nums ${isLight ? 'text-slate-500' : 'text-zinc-400'}`}>
@@ -128,10 +130,14 @@ export default function SubuhOverviewCard({
           {canCheckIn ? (
             <Camera className="w-3.5 h-3.5" />
           ) : (
-            <Lock className="w-3.5 h-3.5 text-amber-400" />
+            <Lock className={`w-3.5 h-3.5 ${isLight ? 'text-amber-600' : 'text-amber-400'}`} />
           )}
           <span>
-            {canCheckIn
+            {hasRecordedToday
+              ? lang === 'ms'
+                ? 'Sudah Direkod'
+                : 'Recorded Today'
+              : canCheckIn
               ? lang === 'ms'
                 ? 'Rekod Subuh'
                 : 'Record Subuh'

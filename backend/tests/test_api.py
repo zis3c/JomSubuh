@@ -640,6 +640,14 @@ def test_pwa_login_handoff_is_one_time():
     assert me.status_code == 200
     assert me.json()["email"] == "handoff@example.com"
 
+    sessions = client.get(
+        "/v1/auth/sessions",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert sessions.status_code == 200
+    current = next(s for s in sessions.json() if s["is_current"])
+    assert current["device_label"].startswith("PWA")
+
     replay = client.post("/v1/auth/handoff/redeem", json={"code": code})
     assert replay.status_code == 400
 

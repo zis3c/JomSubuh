@@ -459,7 +459,9 @@ export default function SettingsModal({
                     }`}
                   />
                   {supportError && (
-                    <p className="text-[11px] font-semibold text-amber-500">{supportError}</p>
+                    <p className={`text-[11px] font-semibold ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
+                      {supportError}
+                    </p>
                   )}
                   {supportSent && (
                     <p className="text-[11px] font-semibold text-emerald-500">
@@ -506,8 +508,12 @@ export default function SettingsModal({
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
                               req.status === 'resolved'
-                                ? 'bg-emerald-500/15 text-emerald-500'
-                                : 'bg-amber-500/15 text-amber-500'
+                                ? isLight
+                                  ? 'bg-emerald-500/15 text-emerald-700'
+                                  : 'bg-emerald-500/15 text-emerald-400'
+                                : isLight
+                                ? 'bg-amber-500/15 text-amber-700'
+                                : 'bg-amber-500/15 text-amber-400'
                             }`}
                           >
                             {req.status === 'resolved'
@@ -556,7 +562,7 @@ export default function SettingsModal({
 
                 <div
                   data-lenis-prevent
-                  className={`custom-scroll overflow-y-auto overscroll-contain touch-pan-y space-y-1.5 pr-2 pb-4 transition-[max-height] duration-300 ease-out [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)] ${
+                  className={`custom-scroll overflow-y-auto overscroll-contain touch-pan-y grid gap-1.5 content-start pr-2 pb-4 transition-[max-height] duration-300 ease-out [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)] ${
                     selectedLogId ? 'max-h-80' : 'max-h-56'
                   }`}
                 >
@@ -598,9 +604,15 @@ export default function SettingsModal({
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
                                 item.status === 'verified'
-                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  ? isLight
+                                    ? 'bg-emerald-500/15 text-emerald-700'
+                                    : 'bg-emerald-500/15 text-emerald-400'
                                   : item.status === 'pending_review'
-                                  ? 'bg-amber-500/15 text-amber-400'
+                                  ? isLight
+                                    ? 'bg-amber-500/15 text-amber-700'
+                                    : 'bg-amber-500/15 text-amber-400'
+                                  : isLight
+                                  ? 'bg-rose-500/15 text-rose-700'
                                   : 'bg-rose-500/15 text-rose-400'
                               }`}
                             >
@@ -622,41 +634,37 @@ export default function SettingsModal({
                               })}
                             </span>
                           </div>
-                          {item.checks && item.checks.length > 0 && (
-                            <div
-                              className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out ${
-                                isExpanded
-                                  ? 'grid-rows-[1fr] opacity-100 mt-1.5'
-                                  : 'grid-rows-[0fr] opacity-0 mt-0'
-                              }`}
-                            >
-                              <div className="overflow-hidden">
-                                <div className="pt-1.5 border-t border-white/10 grid grid-cols-2 gap-1.5">
-                                  {item.checks.map((chk) => (
-                                    <div
-                                      key={chk.check_name}
-                                      className={`rounded-lg border px-2 py-1 flex items-center justify-between gap-1 text-[10px] ${
-                                        isLight ? 'bg-white border-slate-200' : 'bg-[#111615] border-white/10'
-                                      }`}
-                                    >
-                                      <span className="truncate opacity-80">
-                                        {checkLabelMap[chk.check_name] ?? chk.check_name}
-                                      </span>
-                                      <span
-                                        className={`font-bold uppercase shrink-0 ${
-                                          chk.result === 'pass'
-                                            ? 'text-emerald-400'
-                                            : chk.result === 'warn'
-                                            ? 'text-amber-400'
-                                            : 'text-rose-400'
-                                        }`}
-                                      >
-                                        {chk.result}
-                                      </span>
-                                    </div>
-                                  ))}
+                          {isExpanded && item.checks && item.checks.length > 0 && (
+                            <div className="pt-1.5 mt-1.5 border-t border-white/10 grid grid-cols-2 gap-1.5">
+                              {item.checks.map((chk) => (
+                                <div
+                                  key={chk.check_name}
+                                  className={`rounded-lg border px-2 py-1 flex items-center justify-between gap-1 text-[10px] ${
+                                    isLight ? 'bg-white border-slate-200' : 'bg-[#111615] border-white/10'
+                                  }`}
+                                >
+                                  <span className="truncate opacity-80">
+                                    {checkLabelMap[chk.check_name] ?? chk.check_name}
+                                  </span>
+                                  <span
+                                    className={`font-bold uppercase shrink-0 ${
+                                      chk.result === 'pass'
+                                        ? isLight
+                                          ? 'text-emerald-700'
+                                          : 'text-emerald-400'
+                                        : chk.result === 'warn'
+                                        ? isLight
+                                          ? 'text-amber-700'
+                                          : 'text-amber-400'
+                                        : isLight
+                                        ? 'text-rose-700'
+                                        : 'text-rose-400'
+                                    }`}
+                                  >
+                                    {chk.result}
+                                  </span>
                                 </div>
-                              </div>
+                              ))}
                             </div>
                           )}
                         </button>
@@ -887,7 +895,9 @@ export default function SettingsModal({
                       </div>
                     )}
                     {handoffError && (
-                      <p className="text-[10px] font-semibold text-amber-500">{handoffError}</p>
+                      <p className={`text-[10px] font-semibold ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
+                        {handoffError}
+                      </p>
                     )}
                   </div>
                 )}
