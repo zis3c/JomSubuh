@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Award, Check, Lock, X } from 'lucide-react';
 import { useModalTransition } from '@/utils/useModalTransition';
 import { iconButtonClass } from '@/styles/theme';
@@ -25,6 +25,28 @@ export default function BadgesModal({
   isLight,
 }: BadgesModalProps) {
   const { shouldRender, isVisible } = useModalTransition(isOpen);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+
+  const updateOverflow = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !shouldRender) return;
+    const el = listRef.current;
+    if (!el) return;
+    updateOverflow();
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(el);
+    window.addEventListener('resize', updateOverflow);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateOverflow);
+    };
+  }, [isOpen, shouldRender, updateOverflow]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -94,10 +116,13 @@ export default function BadgesModal({
           </button>
         </div>
 
-        <div
-          data-lenis-prevent
-          className="custom-scroll max-h-72 overflow-y-auto overscroll-contain touch-pan-y space-y-1.5 pr-1.5"
-        >
+        <div className="relative">
+          <div
+            ref={listRef}
+            onScroll={updateOverflow}
+            data-lenis-prevent
+            className="custom-scroll max-h-72 overflow-y-auto overscroll-contain touch-pan-y space-y-1.5 pr-1.5"
+          >
           {STREAK_BADGES.map((badge) => {
             const unlocked = streakDays >= badge.minDays;
             return (
@@ -144,6 +169,13 @@ export default function BadgesModal({
               </div>
             );
           })}
+          </div>
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-linear-to-t to-transparent transition-opacity duration-200 ${
+              moreBelow ? 'opacity-100' : 'opacity-0'
+            } ${isLight ? 'from-white' : 'from-[#111615]'}`}
+          />
         </div>
       </div>
     </div>
