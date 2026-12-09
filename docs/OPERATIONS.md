@@ -7,7 +7,7 @@ This runbook covers deployment, migrations, monitoring, backups, and incidents f
 | Component | Host | Purpose |
 | :--- | :--- | :--- |
 | PWA | Cloudflare Pages | React app, Workbox service worker, privacy and terms pages |
-| Mosque proxy | Cloudflare Pages Function | Cached Overpass proxy (`out center 40`) with sequential mirrors, Photon `bbox` fallback, and a per-IP edge limit |
+| Mosque proxy | Cloudflare Pages Function | Cached Overpass proxy (`out center 40`) that races mirrors in parallel, Photon `bbox` fallback, and a per-IP edge limit |
 | API | FastAPI host | Auth, attendance verification, records, owner review |
 | Database | PostgreSQL or SQLite | Users, sessions, mosques, records, checks, support requests, audit events, rate limits |
 | Evidence storage | Cloudflare R2 or local folder | Optional raw photos |
@@ -152,7 +152,7 @@ Limits are database-backed and shared across workers. PostgreSQL advisory locks 
 
 ## Cloudflare Pages Function
 
-`functions/api/mosques.ts` caches Overpass results per data center for 60 to 300 seconds, tries mirrors sequentially, and applies a best-effort limit of 60 requests per minute per IP. The Cache API is per data center and the limit is not a hard guarantee under parallel bursts. Add a Cloudflare WAF rate-limit rule for `/api/*` to enforce a hard limit at the edge.
+`functions/api/mosques.ts` caches Overpass results per data center for 300 seconds (120 seconds for the Photon fallback), races the Overpass mirrors in parallel (`Promise.any`, fastest healthy mirror wins), and applies a best-effort limit of 60 requests per minute per IP. The Cache API is per data center and the limit is not a hard guarantee under parallel bursts. Add a Cloudflare WAF rate-limit rule for `/api/*` to enforce a hard limit at the edge.
 
 ## Data and privacy
 

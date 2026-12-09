@@ -31,7 +31,7 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 
 - **Subuh only:** a 15-minute window after the Subuh azan until Syuruk, using JAKIM times.
 - **Automatic zone detection:** the JAKIM zone is resolved from device coordinates and reused on later visits.
-- **Any mosque:** nearby surau and mosques are found through a cached OpenStreetMap Overpass proxy with mirror fallback, a radius-bounded Photon fallback, and nearest-first deduplication, with distance and Google Maps directions.
+- **Any mosque:** nearby surau and mosques are found through a cached OpenStreetMap Overpass proxy that races mirrors in parallel, with a radius-bounded Photon fallback and nearest-first deduplication, plus distance and Google Maps directions.
 - **Registry verification:** mosque coordinates are checked against OSM before a record can become `verified`. If OSM is unavailable, the record goes to `pending_review`.
 
 ### Attendance and records
@@ -53,6 +53,7 @@ JomSubuh is a lightweight PWA for building a consistent Subuh prayer habit at **
 ### PWA and UI
 
 - **Installable PWA:** installable from a mobile browser, with a Workbox service worker and an offline shell.
+- **PWA sign-in code:** installed apps on iOS, Android, and desktop sign in with an 8-digit code generated in the browser. The browser and the installed app can stay open together; only one tab per browser context is active.
 - **Bilingual:** Bahasa Melayu and English.
 - **Themes:** dark and light, synced across the legal pages via `theme-sync.js`.
 - **Responsive:** designed for phones first.
@@ -95,7 +96,7 @@ See the [Threat Model](docs/THREAT_MODEL.md) and [Security Policy](docs/SECURITY
 
 **Frontend**
 
-- React 19, TypeScript 6, Vite 8, Tailwind CSS 4
+- React 19, TypeScript 7, Vite 8, Tailwind CSS 4
 - `vite-plugin-pwa` with Workbox
 - Self-hosted Plus Jakarta Sans
 - Lucide React, Lenis

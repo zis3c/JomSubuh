@@ -4,8 +4,17 @@ All notable changes to JomSubuh are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Added
 
+- Single active-tab guard. A second tab gets a take-over screen; browser tabs and the installed app use separate locks, and a stale lock expires after 20 seconds.
+- PWA device sessions are labelled `PWA · <browser> · <OS>` so they are easy to tell apart from browser sessions.
+- PWA sign-in code for every installed app (iOS, Android, desktop). Enter submits the code.
+- Shared `beforeinstallprompt` handling between the landing install section and the install banner.
+- Biome lint, `.editorconfig`, a CI lint step, a video typecheck job, and dependency audits.
+- Code of Conduct and private vulnerability reporting. Dependabot now covers the video package and Docker; GitHub Actions are pinned by commit SHA.
+- Regression tests for the daily check-in lock and second-tab take-over.
 - Owner support inbox for user-submitted support requests, with resolve and reopen actions.
 - SEO baseline for `jomsubuh.tech`: canonical URLs, Open Graph and Twitter metadata, JSON-LD, `robots.txt`, `sitemap.xml`, PNG icons, and a real `404.html`.
 - Self-hosted Plus Jakarta Sans with a preload hint, removing the Google Fonts request.
@@ -13,9 +22,16 @@ All notable changes to JomSubuh are documented here. The format follows [Keep a 
 
 ### Changed
 
+- PWA handoff copy is browser-neutral and the instruction link always points at `https://jomsubuh.tech`. The code flow remains available for all installed apps.
+- Alerts, status pills, and owner messages adapt to the light and dark themes.
+- The check-in button is disabled once a record exists for the day (`Sudah Direkod`); only `rejected` records allow another attempt.
+- The Subuh badges list shows a bottom fade while more badges can be scrolled into view.
+- Landing navigation is centred and hidden below 1024px; the dashboard header height, profile control, and bottom spacing were aligned with the rest of the UI.
+- `/api/mosques` races the Overpass mirrors in parallel (fastest healthy mirror wins), with a radius-bounded Photon fallback and a best-effort per-IP edge limit.
+- Backend runtime dependencies are pinned, and test/lint tools moved to `backend/requirements-dev.txt`.
+- TypeScript 7, Biome, and the expanded CI pipeline. Documentation now covers the current location and mosque discovery flow.
 - Published videos now live under `public/videos/<name>/`. Remotion source shares theme, logo, and scene helpers, with `scenes/` and `components/` per video.
 - The geofence radius is fixed server-side at 150m. Clients cannot request a larger radius.
-- `/api/mosques` caches Overpass results per data center, tries mirrors sequentially, and applies a per-IP edge rate limit.
 - Rate limiting uses PostgreSQL advisory locks and periodic cleanup. Daily verified records use a PostgreSQL row lock.
 - The production Compose file binds the API to `127.0.0.1`, and the production env template sets `TRUST_PROXY_HEADERS=true`.
 - Legal pages use clean URLs (`/privacy`, `/terms`, `/security`); the footer, sitemap, and README links were updated.
@@ -24,12 +40,18 @@ All notable changes to JomSubuh are documented here. The format follows [Keep a 
 
 ### Security
 
+- Dependabot alerts and security updates are enabled. Secret scanning, push protection, Gitleaks, and CodeQL run on the repository, and `main` is protected against force-push and deletion.
+- The build-time `glob`/`minimatch` advisories are cleared with a `glob` override.
 - Added `MAX_MOSQUES_PER_USER` (100 by default) and bounded the JAKIM zone cache.
 - Removed the internal planning specification and old media blobs from Git history.
 - Added tests for server-controlled geofence radius and the per-user mosque limit.
 
 ### Fixed
 
+- Yellow warning messages are readable in the light theme.
+- Calendar tooltips are no longer painted under the calendar, and the dashboard no longer produces a horizontal scrollbar.
+- A stale tab lock no longer blocks a reinstalled PWA.
+- Badge check details no longer leave a large gap between records.
 - Removed the unused `offline.html` and its dead retry button.
 - Consolidated duplicate favicon and icon references.
 
