@@ -393,7 +393,7 @@ export default function DashboardPage({
 
       <main
         data-lenis-prevent
-        className="flex-1 min-h-0 max-w-5xl w-full mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:pb-4 overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col gap-2.5 sm:gap-4"
+        className="flex-1 min-h-0 max-w-5xl w-full mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 pb-2.5 sm:pb-4 overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col gap-2.5 sm:gap-4"
       >
         {tabBlocked ? (
           <div className="flex-1 flex items-center justify-center">
