@@ -4,7 +4,7 @@
 
 JomSubuh is a Subuh-only Progressive Web App (PWA) with a Python FastAPI backend. It supports any surau or mosque, not a fixed campus or mosque. The assumed scale is under 200 active users, with SQLite for local development and PostgreSQL for production. The Docker image runs one uvicorn worker; 200 simultaneous photo check-ins is a separate capacity target and needs its own load test.
 
-Frontend: React 19, TypeScript 6, Vite 8, Tailwind CSS 4, and `vite-plugin-pwa` (Workbox).
+Frontend: React 19, TypeScript 7, Vite 8, Tailwind CSS 4, and `vite-plugin-pwa` (Workbox).
 
 Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pillow, Google OIDC, and PyJWT.
 
@@ -41,6 +41,21 @@ Cloudflare Pages
 - `vite.config.ts`: Vite build, PWA/Workbox, CSP and `_headers` generation, a real `404.html`, and a dev-only clean-URL rewrite.
 
 The frontend does not persist the session token in `localStorage`. It uses the `HttpOnly` cookie and keeps a non-sensitive cached profile for faster rendering. A legacy Bearer token is migrated to a cookie on the first `GET /v1/auth/me`.
+
+### PWA and tab sessions
+
+- Any installed app (iOS, Android, desktop) signs in with an 8-digit one-time code generated from Settings in a normal browser tab. The code is valid for five minutes and creates a normal device session.
+- Only one tab is active for an account in a given browser context. Browser tabs and the installed app use separate locks, so the browser can stay open to generate the code while the app is in use.
+- The lock is refreshed every five seconds, expires after 20 seconds without a heartbeat, and is released on page hide. A second tab gets a take-over screen with a "Use this tab" action.
+
+## Location and mosque discovery
+
+- **Landing preview:** the hero requests a coarse position (5-second timeout, 2-minute cache) and resolves the JAKIM zone. If permission is denied, the last saved zone (`jomsubuh_last_zone`, default `WLY01`) is used silently.
+- **Dashboard auto-detect:** `handleAutoDetectLocation` requests a fresh high-accuracy fix (7.5 seconds) with one network/Wi-Fi fallback (9 seconds). The last mosque from `jomsubuh_last_mosque` is shown immediately while detection runs. Zone detection and mosque discovery run in parallel.
+- **Mosque search:** the client calls the `/api/mosques` Cloudflare Pages Function first. The function caches results per data centre (300 seconds for Overpass, 120 seconds for the Photon fallback), races the Overpass mirrors in parallel with `Promise.any` (fastest healthy mirror wins), and falls back to a radius-bounded Photon `bbox` search. Its per-IP edge limit is a best-effort 60 requests per minute.
+- **Client fallbacks:** if the proxy fails or is rate-limited, the client queries the Overpass mirrors directly in parallel. If every source fails, the cached mosque is used. Client results are cached in memory for 60 seconds per rounded coordinate, and concurrent lookups for the same cell are deduplicated.
+- **Ordering:** candidates are sorted nearest-first, duplicate names are dropped, and the nearest six are returned. The nearest mosque is saved for the next visit.
+- **Registry check:** the client result is never trusted for attendance. At check-in the backend independently verifies the mosque coordinates against OSM (30-day cache) and can send the record to `pending_review`.
 
 ## Backend
 
@@ -94,7 +109,7 @@ The frontend does not persist the session token in `localStorage`. It uses the `
 - The Vite build generates `_headers` for Cloudflare Pages and copies `404.html` so unknown paths return a real 404.
 - Request body limits: `MAX_JSON_BODY_BYTES`, `MAX_UPLOAD_BYTES`, and `MAX_IMAGE_PIXELS`.
 - Rate limits cover login, mosque creation, capture sessions, attendance finalise, support requests, and client errors.
-- The `/api/mosques` Pages Function caches results per data center, tries Overpass mirrors sequentially, and applies a best-effort per-IP edge limit. Add a Cloudflare WAF rule for a hard guarantee.
+- The `/api/mosques` Pages Function caches results per data center, races Overpass mirrors in parallel, and applies a best-effort per-IP edge limit. Add a Cloudflare WAF rule for a hard guarantee.
 - Fonts are self-hosted. The CSP no longer allows Google Fonts; it still allows Google Identity Services.
 
 ## Monitoring
@@ -102,7 +117,7 @@ The frontend does not persist the session token in `localStorage`. It uses the `
 - One-line JSON logs for every request: `event`, `request_id`, method, path, status, duration, and client IP.
 - `POST /v1/client-errors` accepts bounded frontend error reports and logs them.
 - `GET /health` and `GET /readyz` support uptime monitoring.
-- GitHub Actions runs frontend typecheck, unit tests, build, Playwright e2e, backend tests, and Ruff.
+- GitHub Actions runs frontend lint (Biome), typecheck, unit tests, build, Playwright e2e, video typecheck, backend tests, Ruff, and dependency audits.
 - `.github/workflows/uptime.yml` checks a configured production URL.
 
 ## Capacity
@@ -114,7 +129,7 @@ Exact 200-way simultaneous photo uploads are not realistic and not supported on 
 ## Third parties
 
 - **JAKIM:** `https://api.waktusolat.app` for zone detection and prayer times.
-- **OpenStreetMap Overpass & Photon fallback:** nearby mosque search (`functions/api/mosques.ts` caches results, tries mirrors sequentially with `out center 40` across `node`, `way`, and `relation`, and falls back to a radius-bounded `bbox` Photon search; `src/services/mosqueFinder.ts` has a direct-mirror fallback) and server registry verification.
+- **OpenStreetMap Overpass & Photon fallback:** nearby mosque search (`functions/api/mosques.ts` caches results, races mirrors in parallel with `out center 40` across `node`, `way`, and `relation`, and falls back to a radius-bounded `bbox` Photon search; `src/services/mosqueFinder.ts` has a direct-mirror fallback) and server registry verification.
 - **Google Identity Services:** sign-in only.
 - **Cloudflare:** Pages hosting, Pages Functions, and optional R2 storage.
 

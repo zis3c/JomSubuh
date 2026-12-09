@@ -185,6 +185,7 @@ Put the process behind a process manager and HTTPS proxy. Set `TRUST_PROXY_HEADE
 | API requests blocked by CORS | Origin not listed exactly in `CORS_ORIGINS` | Add the exact HTTPS origin. |
 | Cookies not sent cross-site | `SESSION_COOKIE_SAMESITE` not `none` | Set `none` and keep both sites on HTTPS. |
 | Records go to `pending_review` | JAKIM or OSM was unavailable | Check the external service and review the record later. |
+| Mosque list empty or slow | Overpass mirrors are busy or rate-limited | The app falls back to direct mirrors and then the last cached mosque. Retry from the refresh button. |
 | `alembic` command not found | Dependencies not installed in the venv | Re-run `pip install -r backend\requirements-dev.txt`. |
 | Playwright browser missing | Browser not downloaded | `npx playwright install chromium`. |
 | Stale PWA assets | Service worker cache | Hard reload, then verify the new deployment. |
