@@ -292,41 +292,49 @@ export default function GoogleSignInButton({
                 </li>
               </ol>
 
-              <input
-                value={handoffCode}
-                onChange={(e) => {
-                  setHandoffCode(e.target.value.replace(/\D/g, '').slice(0, 8));
-                  setHandoffError(null);
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleRedeemHandoff();
                 }}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={8}
-                placeholder="12345678"
-                className={`w-full h-11 rounded-xl border text-center text-lg font-bold tracking-[0.35em] tabular-nums outline-none ${
-                  isLight
-                    ? 'bg-slate-50 border-slate-200 text-slate-900'
-                    : 'bg-[#090C0B] border-white/10 text-zinc-100'
-                }`}
-              />
-
-              {handoffError && (
-                <p className={`text-[11px] font-semibold ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
-                  {handoffError}
-                </p>
-              )}
-
-              <button
-                type="button"
-                onClick={() => void handleRedeemHandoff()}
-                disabled={handoffBusy || handoffCode.length !== 8}
-                className="w-full h-9 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 text-xs font-bold transition-colors"
+                className="space-y-4"
               >
-                {handoffBusy
-                  ? '...'
-                  : lang === 'ms'
-                  ? 'Sahkan Kod'
-                  : 'Verify Code'}
-              </button>
+                <input
+                  value={handoffCode}
+                  onChange={(e) => {
+                    setHandoffCode(e.target.value.replace(/\D/g, '').slice(0, 8));
+                    setHandoffError(null);
+                  }}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  enterKeyHint="go"
+                  maxLength={8}
+                  placeholder="12345678"
+                  className={`w-full h-11 rounded-xl border text-center text-lg font-bold tracking-[0.35em] tabular-nums outline-none ${
+                    isLight
+                      ? 'bg-slate-50 border-slate-200 text-slate-900'
+                      : 'bg-[#090C0B] border-white/10 text-zinc-100'
+                  }`}
+                />
+
+                {handoffError && (
+                  <p className={`text-[11px] font-semibold ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
+                    {handoffError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={handoffBusy || handoffCode.length !== 8}
+                  className="w-full h-9 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 text-xs font-bold transition-colors"
+                >
+                  {handoffBusy
+                    ? '...'
+                    : lang === 'ms'
+                    ? 'Sahkan Kod'
+                    : 'Verify Code'}
+                </button>
+              </form>
             </div>
             </div>,
             document.body
