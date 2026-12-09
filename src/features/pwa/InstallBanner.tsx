@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+import {
+  subscribePwaInstallPrompt,
+  triggerPwaInstallPrompt,
+  type BeforeInstallPromptEvent,
+} from '@/utils/pwa';
 
 interface InstallBannerProps {
   lang: 'ms' | 'en';
@@ -16,22 +16,13 @@ export default function InstallBanner({ lang, isLight }: InstallBannerProps) {
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    return subscribePwaInstallPrompt(setDeferredPrompt);
   }, []);
 
   if (!deferredPrompt || dismissed) return null;
 
   const handleInstall = async () => {
-    await deferredPrompt.prompt();
-    const choice = await deferredPrompt.userChoice;
-    if (choice.outcome === 'accepted') {
-      setDeferredPrompt(null);
-    }
+    await triggerPwaInstallPrompt();
   };
 
   return (

@@ -67,7 +67,7 @@ The preview above is an 11-second sped-up walkthrough covering all 4 steps (sign
 
 [![JomSubuh PWA install preview](video/exports/install-pwa/preview.gif)](public/videos/install-pwa/jomsubuh-install-pwa.mp4)
 
-This guide shows how to install JomSubuh as a PWA from Android Chrome or iPhone Safari, generate an 8-digit PWA Sign-In Code in browser Settings, and sign in inside the installed app. Click the preview to open the full MP4 video, also available under the **Cara Pasang PWA** tab on the landing page.
+This guide shows how to install JomSubuh as a PWA from Android Chrome or iPhone Safari. On desktop and Android, sign in with Google directly. On iPhone/iPad, generate an 8-digit PWA Sign-In Code in browser Settings and enter it inside the installed app. Click the preview to open the full MP4 video, also available under the **Cara Pasang PWA** tab on the landing page.
 
 ## How It Works
 

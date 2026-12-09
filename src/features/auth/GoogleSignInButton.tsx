@@ -6,7 +6,7 @@ import {
   redeemPwaHandoffCode,
   type AuthUser,
 } from '@/services/apiClient';
-import { isStandalonePwa } from '@/utils/pwa';
+import { getSignInSiteOrigin, isIosStandalonePwa } from '@/utils/pwa';
 
 interface GoogleSignInButtonProps {
   onSuccess: (user: AuthUser) => void;
@@ -69,10 +69,11 @@ export default function GoogleSignInButton({
   const [handoffCode, setHandoffCode] = useState('');
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [handoffError, setHandoffError] = useState<string | null>(null);
-  const isStandalone = isStandalonePwa();
+  const isIosStandalone = isIosStandalonePwa();
+  const siteOrigin = getSignInSiteOrigin();
 
   useEffect(() => {
-    if (!clientId || !btnRef.current || isStandalone) return;
+    if (!clientId || !btnRef.current || isIosStandalone) return;
 
     const initGis = () => {
       if (!window.google?.accounts?.id || !btnRef.current) return;
@@ -131,7 +132,7 @@ export default function GoogleSignInButton({
     document.head.appendChild(script);
 
     return () => script.removeEventListener('load', initGis);
-  }, [clientId, isStandalone, isLight, mode]);
+  }, [isIosStandalone, isLight, mode]);
 
   const handleDevSignIn = async () => {
     setLoading(true);
@@ -204,7 +205,7 @@ export default function GoogleSignInButton({
       ? 'Log Masuk'
       : 'Sign In';
 
-  if (isStandalone) {
+  if (isIosStandalone) {
     return (
       <>
         <button
@@ -233,7 +234,7 @@ export default function GoogleSignInButton({
               role="dialog"
               aria-modal="true"
               aria-label={
-                lang === 'ms' ? 'Log masuk melalui Safari' : 'Sign in through Safari'
+                lang === 'ms' ? 'Log masuk melalui pelayar' : 'Sign in through your browser'
               }
               onClick={(e) => e.stopPropagation()}
               className={`w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4 animate-fade-in ${
@@ -245,7 +246,7 @@ export default function GoogleSignInButton({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-extrabold tracking-tight">
-                    {lang === 'ms' ? 'Log masuk melalui Safari' : 'Sign in through Safari'}
+                    {lang === 'ms' ? 'Log masuk melalui pelayar' : 'Sign in through your browser'}
                   </h3>
                   <p className="text-[11px] opacity-60 mt-1">
                     {lang === 'ms'
@@ -271,14 +272,14 @@ export default function GoogleSignInButton({
                 <li>
                   {lang === 'ms' ? '1. Buka' : '1. Open'}{' '}
                   <a
-                    href={window.location.origin}
+                    href={siteOrigin}
                     target="_blank"
                     rel="noreferrer"
                     className="text-emerald-500 underline break-all"
                   >
-                    {window.location.origin}
+                    {siteOrigin}
                   </a>{' '}
-                  {lang === 'ms' ? 'dalam Safari.' : 'in Safari.'}
+                  {lang === 'ms' ? 'dalam pelayar anda.' : 'in your browser.'}
                 </li>
                 <li>
                   {lang === 'ms'

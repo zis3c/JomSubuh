@@ -4,9 +4,11 @@ import '@/styles/index.css';
 import App from '@/App';
 import AppErrorBoundary from '@/components/AppErrorBoundary';
 import { logConsoleBanner } from '@/utils/consoleBanner';
+import { initPwaInstallCapture } from '@/utils/pwa';
 import { reportClientError } from '@/services/apiClient';
 
 logConsoleBanner();
+initPwaInstallCapture();
 
 window.addEventListener('error', (event) => {
   reportClientError(event.error ?? event.message, 'window.error');
