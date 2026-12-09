@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isStandalonePwa } from '@/utils/pwa';
 
-const LOCK_KEY = 'jomsubuh_active_tab';
+const LOCK_KEY = isStandalonePwa() ? 'jomsubuh_active_tab_pwa' : 'jomsubuh_active_tab';
 const TAB_ID_KEY = 'jomsubuh_tab_id';
+const HEARTBEAT_MS = 5000;
+const STALE_MS = 20000;
 
 interface TabLock {
   id: string;
@@ -69,7 +72,11 @@ export function releaseActiveTab(): void {
 
 function isBlockedByOtherTab(): boolean {
   const lock = readLock();
-  return lock !== null && lock.id !== getTabId();
+  return (
+    lock !== null &&
+    lock.id !== getTabId() &&
+    Date.now() - lock.ts < STALE_MS
+  );
 }
 
 export function useSingleActiveTab(enabled: boolean): {
@@ -96,6 +103,7 @@ export function useSingleActiveTab(enabled: boolean): {
 
     evaluate();
 
+    const heartbeat = window.setInterval(evaluate, HEARTBEAT_MS);
     const onStorage = (event: StorageEvent) => {
       if (event.key === LOCK_KEY) evaluate();
     };
@@ -108,6 +116,7 @@ export function useSingleActiveTab(enabled: boolean): {
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('pagehide', onPageHide);
     return () => {
+      window.clearInterval(heartbeat);
       window.removeEventListener('storage', onStorage);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('pagehide', onPageHide);
