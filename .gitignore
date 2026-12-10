@@ -1,0 +1,39 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.production
+.env.*.local
+.dev.vars
+.wrangler/
+dev-dist/
+*.log
+.DS_Store
+
+# Databases and local evidence (never commit user data)
+*.db
+*.db-shm
+*.db-wal
+backend/local_evidence/
+
+# Python / FastAPI backend
+backend/.venv/
+backend/.env
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.python-version
+
+# Tests and reports
+test-results/
+playwright-report/
+coverage/
+backups/
+
+# Remotion video workspace (local only)
+video/
+
+# Keep safe templates tracked
+!.env.example
+!backend/.env.example
+
