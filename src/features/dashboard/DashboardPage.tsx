@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MonitorSmartphone } from 'lucide-react';
 import {
   computeLiveSubuhCountdown,
@@ -100,6 +100,7 @@ export default function DashboardPage({
     DEMO_SUBUH_ENABLED ? DEMO_MOSQUE : loadCachedMosque()
   );
   const [locating, setLocating] = useState(false);
+  const locatingRef = useRef(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
   const [history, setHistory] = useState<AttendanceRecordItem[]>([]);
@@ -221,7 +222,20 @@ export default function DashboardPage({
   }, []);
 
   useEffect(() => {
-    if (!DEMO_SUBUH_ENABLED && !tabBlocked) void handleAutoDetectLocation();
+    if (DEMO_SUBUH_ENABLED) return;
+    // A resumed PWA stays mounted, so re-detect on foreground or the distance goes stale.
+    const onForeground = () => {
+      if (document.visibilityState === 'visible' && !tabBlocked) {
+        void handleAutoDetectLocation();
+      }
+    };
+    if (!tabBlocked) void handleAutoDetectLocation();
+    window.addEventListener('focus', onForeground);
+    document.addEventListener('visibilitychange', onForeground);
+    return () => {
+      window.removeEventListener('focus', onForeground);
+      document.removeEventListener('visibilitychange', onForeground);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabBlocked]);
 
@@ -288,6 +302,8 @@ export default function DashboardPage({
       setLocationError(null);
       return;
     }
+    if (locatingRef.current) return;
+    locatingRef.current = true;
     setLocating(true);
     setLocationError(null);
     const minSpin = new Promise((resolve) => setTimeout(resolve, 450));
@@ -324,6 +340,7 @@ export default function DashboardPage({
     } catch (err) {
       setLocationError(err instanceof Error ? err.message : 'Gagal mengesan lokasi.');
     } finally {
+      locatingRef.current = false;
       await minSpin;
       setLocating(false);
     }

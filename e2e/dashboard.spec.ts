@@ -253,6 +253,43 @@ test('check-in stays disabled outside the Subuh window', async ({ page }) => {
   await expect(outsideButton).toBeDisabled();
 });
 
+test('dashboard re-detects location when the app returns to the foreground', async ({
+  page,
+  context,
+}) => {
+  await mockBackend(page);
+  await context.setGeolocation({ latitude: 3.2, longitude: 101.8 });
+  await page.addInitScript(
+    (cachedUser) => {
+      localStorage.setItem('jomsubuh_cached_user', JSON.stringify(cachedUser));
+      localStorage.setItem('jomsubuh_active_view', 'dashboard');
+      localStorage.setItem('jomsubuh_last_zone', 'WLY01');
+      localStorage.setItem(
+        'jomsubuh_last_mosque',
+        JSON.stringify({
+          id: 'node-1',
+          name: 'Masjid Test',
+          type: 'masjid',
+          latitude: 3.1419,
+          longitude: 101.6917,
+          distanceMeters: 40,
+          googleMapsUrl: 'https://maps.google.com/?q=3.1419,101.6917',
+        })
+      );
+    },
+    user
+  );
+
+  await page.goto('/');
+  const locked = page.getByRole('button', { name: /Radius 150m|150m Limit/i });
+  await expect(locked).toBeDisabled();
+
+  await context.setGeolocation({ latitude: 3.1419, longitude: 101.6917 });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+  await expect(page.getByRole('button', { name: /Rekod Subuh/i })).toBeEnabled();
+});
+
 test('dashboard check-in flow captures and verifies a Subuh record', async ({ page }) => {
   await mockBackend(page);
   await page.addInitScript(
