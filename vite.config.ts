@@ -124,6 +124,9 @@ function securityHeadersPlugin(apiOrigin: string): Plugin {
     '/registerSW.js',
     '  Cache-Control: no-cache',
     '',
+    '/push-sw.js',
+    '  Cache-Control: no-cache',
+    '',
     '/index.html',
     '  Cache-Control: no-cache',
     '',
@@ -172,11 +175,12 @@ export default defineConfig(({ mode }) => {
     securityHeadersPlugin(apiOrigin),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'push-sw.js'],
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,ttf}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/v1\//],

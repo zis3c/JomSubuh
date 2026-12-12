@@ -32,6 +32,11 @@ import BadgesModal from '@/features/dashboard/BadgesModal';
 import OwnerInspectorModal from '@/features/dashboard/OwnerInspectorModal';
 import { cardClass } from '@/styles/theme';
 import { useSingleActiveTab } from '@/utils/activeTab';
+import {
+  disableSubuhPush,
+  enableSubuhPush,
+  hasActivePushSubscription,
+} from '@/services/push';
 import DashboardHeader from './DashboardHeader';
 import SubuhOverviewCard from './SubuhOverviewCard';
 import RecordsCard from './RecordsCard';
@@ -147,41 +152,26 @@ export default function DashboardPage({
     [history, todayKey]
   );
 
+  const [reminderBusy, setReminderBusy] = useState(false);
+
   useEffect(() => {
-    if (!reminderEnabled || !subuhWindow || typeof Notification === 'undefined') return;
-    if (Notification.permission !== 'granted') return;
-
-    const secsUntilSubuh = subuhWindow.subuhTimestamp - liveNowSec;
-    const todayKey = new Date().toISOString().slice(0, 10);
-
-    if (secsUntilSubuh > 0 && secsUntilSubuh <= 15 * 60) {
-      const preKey = `jomsubuh_notified_pre_${todayKey}`;
-      if (!localStorage.getItem(preKey)) {
-        localStorage.setItem(preKey, '1');
-        new Notification('JomSubuh', {
-          body:
-            lang === 'ms'
-              ? '15 minit lagi ke waktu Subuh. Bersiap sedia ke masjid.'
-              : '15 minutes until Subuh. Get ready for the mosque.',
-          icon: '/icon.svg',
-        });
+    let active = true;
+    void hasActivePushSubscription().then((activeSub) => {
+      if (!active || activeSub !== false) return;
+      setReminderEnabled(false);
+      try {
+        localStorage.setItem('jomsubuh_reminder_enabled', '0');
+      } catch {
+        // Ignore
       }
-    } else if (liveSubuh?.status === 'in_window') {
-      const openKey = `jomsubuh_notified_open_${todayKey}`;
-      if (!localStorage.getItem(openKey)) {
-        localStorage.setItem(openKey, '1');
-        new Notification('JomSubuh', {
-          body:
-            lang === 'ms'
-              ? 'Waktu Subuh telah masuk! Rekod Subuh dibuka selama 15 minit.'
-              : 'Subuh has begun! Recording is open for 15 minutes.',
-          icon: '/icon.svg',
-        });
-      }
-    }
-  }, [reminderEnabled, subuhWindow, liveNowSec, liveSubuh?.status, lang]);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleToggleReminder = async () => {
+    if (reminderBusy) return;
     if (reminderEnabled) {
       setReminderEnabled(false);
       try {
@@ -189,20 +179,31 @@ export default function DashboardPage({
       } catch {
         // Ignore
       }
+      await disableSubuhPush();
       return;
     }
-    if (typeof Notification === 'undefined') return;
-    const perm =
-      Notification.permission === 'granted'
-        ? 'granted'
-        : await Notification.requestPermission();
-    if (perm === 'granted') {
+
+    setReminderBusy(true);
+    setLocationError(null);
+    try {
+      const coords = nearestMosque ?? userCoords;
+      await enableSubuhPush(coords, lang);
       setReminderEnabled(true);
       try {
         localStorage.setItem('jomsubuh_reminder_enabled', '1');
       } catch {
         // Ignore
       }
+    } catch (err) {
+      setLocationError(
+        err instanceof Error
+          ? err.message
+          : lang === 'ms'
+          ? 'Peringatan Subuh tidak dapat diaktifkan.'
+          : 'Could not enable Subuh reminders.'
+      );
+    } finally {
+      setReminderBusy(false);
     }
   };
 
@@ -349,6 +350,13 @@ export default function DashboardPage({
   const handleConfirmModal = async () => {
     setModalBusy(true);
     try {
+      await disableSubuhPush();
+      setReminderEnabled(false);
+      try {
+        localStorage.setItem('jomsubuh_reminder_enabled', '0');
+      } catch {
+        // Ignore
+      }
       if (modalAction === 'logout') {
         await logoutSession();
         onLoggedOut();

@@ -12,6 +12,7 @@ const CHECK_LABELS: Record<string, { ms: string; en: string }> = {
   EMPTY_FILE: { ms: 'fail kosong', en: 'empty file' },
   FILE_TOO_LARGE: { ms: 'fail terlalu besar', en: 'file too large' },
   INVALID_IMAGE: { ms: 'gambar tidak sah', en: 'invalid image' },
+  BLANK_IMAGE: { ms: 'gambar kosong atau tiada butiran jelas', en: 'blank or unclear image' },
   UNSUPPORTED_FORMAT: { ms: 'format gambar tidak disokong', en: 'unsupported image format' },
 };
 

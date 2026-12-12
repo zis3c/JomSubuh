@@ -54,6 +54,16 @@ class Settings(BaseSettings):
     def overpass_url_list(self) -> list[str]:
         return [u.strip() for u in self.overpass_api_urls.split(",") if u.strip()]
 
+    # Web Push (VAPID). Leave empty to disable background Subuh reminders.
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:admin@jomsubuh.tech"
+    push_reminder_lead_seconds: int = 15 * 60
+
+    @property
+    def push_enabled(self) -> bool:
+        return bool(self.vapid_public_key and self.vapid_private_key)
+
     # Owner Inspector (comma-separated owner emails)
     owner_emails: str = ""
 

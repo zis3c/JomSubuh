@@ -2,12 +2,22 @@ import io
 
 from PIL import Image
 
-from app.verification import evaluate_geofence, validate_image_bytes
+from app.verification import compute_ahash_hex, evaluate_geofence, validate_image_bytes
 
 
 def make_jpeg(width: int = 120, height: int = 90) -> bytes:
     buffer = io.BytesIO()
     Image.new("RGB", (width, height), color=(30, 120, 90)).save(buffer, format="JPEG")
+    return buffer.getvalue()
+
+
+def make_textured_jpeg(width: int = 120, height: int = 90) -> bytes:
+    image = Image.new("RGB", (width, height))
+    for x in range(width):
+        for y in range(height):
+            image.putpixel((x, y), (x * 2, y * 2, 120))
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=95)
     return buffer.getvalue()
 
 
@@ -49,3 +59,15 @@ def test_image_pixel_limit_rejects_decompression_bomb():
     assert outcome.result == "fail"
     assert outcome.reason_code == "IMAGE_TOO_LARGE"
     assert digest == ""
+
+
+def test_blank_image_is_rejected_before_any_hash_is_stored():
+    outcome, digest = validate_image_bytes(make_jpeg(), 8 * 1024 * 1024)
+    assert outcome.result == "fail"
+    assert outcome.reason_code == "BLANK_IMAGE"
+    assert digest == ""
+
+
+def test_flat_images_have_no_perceptual_hash():
+    assert compute_ahash_hex(make_jpeg()) is None
+    assert compute_ahash_hex(make_textured_jpeg()) is not None

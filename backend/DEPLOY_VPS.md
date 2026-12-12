@@ -46,8 +46,9 @@ Set:
 - `TRUST_PROXY_HEADERS=true` so rate limits and logs use the real client IP behind Caddy and Cloudflare.
 - `OWNER_EMAILS`: one or more owner emails for the Owner Inspector.
 - Optional R2 settings if raw evidence storage is enabled.
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` for background Subuh reminders. Generate a pair with `python scripts/generate_vapid_keys.py` and paste both values. Keep the private key secret and do not reuse it across environments.
 
-The current migration head is `0005_support_requests`. The API container runs `alembic upgrade head` on startup.
+The current migration head is `0006_push_subscriptions`. The API container runs `alembic upgrade head` on startup.
 
 ## 5. Start the API and HTTPS
 

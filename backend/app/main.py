@@ -1,7 +1,9 @@
+import asyncio
 import json
 import logging
 import time
 import uuid
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,8 +16,9 @@ from .config import settings, validate_production_settings
 from .database import Base, engine, get_db
 from .helpers import handoff_hash as _handoff_hash  # noqa: F401
 from .helpers import sanitize_log_text
+from .push import subuh_reminder_loop
 from .rate_limit import extract_client_ip, limit_requests
-from .routers import attendance, auth, owner, support
+from .routers import attendance, auth, owner, push, support
 from .schemas import ClientErrorReport
 from .storage import storage
 
@@ -56,7 +59,19 @@ if not logger.handlers:
     logger.addHandler(_handler)
 logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 
-app = FastAPI(title=settings.app_name, version="0.1.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    reminder_task = (
+        asyncio.create_task(subuh_reminder_loop()) if settings.push_enabled else None
+    )
+    yield
+    if reminder_task is not None:
+        reminder_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await reminder_task
+
+
+app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 
 if settings.trusted_host_list != ["*"]:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_host_list)
@@ -195,4 +210,5 @@ def report_client_error(body: ClientErrorReport, request: Request):
 app.include_router(auth.router)
 app.include_router(attendance.router)
 app.include_router(owner.router)
+app.include_router(push.router)
 app.include_router(support.router)

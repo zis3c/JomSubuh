@@ -96,6 +96,22 @@ class OwnerReviewRequest(BaseModel):
     action: str = Field(..., pattern="^(approve|reject)$")
 
 
+class PushSubscriptionKeys(BaseModel):
+    p256dh: str = Field(..., min_length=8, max_length=200)
+    auth: str = Field(..., min_length=4, max_length=100)
+
+
+class PushSubscribeRequest(BaseModel):
+    endpoint: str = Field(..., min_length=10, max_length=1000)
+    keys: PushSubscriptionKeys
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+
+
+class PushUnsubscribeRequest(BaseModel):
+    endpoint: str = Field(..., min_length=10, max_length=1000)
+
+
 class SupportRequestCreate(BaseModel):
     category: str = Field(..., pattern="^(issue|attendance|question|suggestion)$")
     subject: str = Field(..., min_length=2, max_length=120)

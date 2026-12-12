@@ -325,6 +325,40 @@ export async function fetchEvidenceImageBlobUrl(recordId: string): Promise<strin
   }
 }
 
+export interface PushSubscriptionPayload {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  latitude?: number;
+  longitude?: number;
+}
+
+export async function fetchPushPublicKey(): Promise<string> {
+  const res = await apiFetch('/v1/push/key', { headers: authHeaders() });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Push reminders unavailable.' }));
+    throw new Error(err.detail || 'Push reminders unavailable.');
+  }
+  const data = (await res.json()) as { public_key: string };
+  return data.public_key;
+}
+
+export async function registerPushSubscription(payload: PushSubscriptionPayload): Promise<void> {
+  const res = await apiFetch('/v1/push/subscribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error('Gagal mendaftar peringatan Subuh.');
+}
+
+export async function removePushSubscription(endpoint: string): Promise<void> {
+  await apiFetch('/v1/push/subscribe', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ endpoint }),
+  });
+}
+
 export async function exportAccountData(): Promise<Record<string, unknown>> {
   const res = await apiFetch('/v1/account/export', {
     headers: authHeaders(),

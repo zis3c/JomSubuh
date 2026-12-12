@@ -5,6 +5,7 @@ import type { NearbyMosque, UserCoordinates } from '@/services/mosqueFinder';
 import { getCurrentLocation } from '@/services/mosqueFinder';
 import type { SubuhWindowInfo } from '@/services/jakimApi';
 import { statusLabel, attendanceReason } from '@/features/attendance/attendanceLabels';
+import { isBlankImageData } from '@/utils/imageQuality';
 import {
   saveMosqueAndCreateSession,
   submitSubuhEvidence,
@@ -47,6 +48,8 @@ export default function SubuhCheckInModal({
   const streamRef = useRef<MediaStream | null>(null);
 
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [captureError, setCaptureError] = useState<string | null>(null);
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
   const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
   const [sha256, setSha256] = useState<string | null>(null);
@@ -67,7 +70,7 @@ export default function SubuhCheckInModal({
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [isOpen, capturedUrl, cameraError, submitError, serverRecord, previewSubmitted]);
+  }, [isOpen, capturedUrl, cameraError, captureError, submitError, serverRecord, previewSubmitted]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -87,6 +90,8 @@ export default function SubuhCheckInModal({
 
   const startCameraAndGps = async () => {
     setCameraError(null);
+    setCameraReady(false);
+    setCaptureError(null);
     setCapturedUrl(null);
     setCapturedBlob(null);
     setSha256(null);
@@ -107,8 +112,10 @@ export default function SubuhCheckInModal({
           audio: false,
         });
         streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+        const video = videoRef.current;
+        if (video) {
+          video.srcObject = stream;
+          void video.play().catch(() => undefined);
         }
       } catch {
         setCameraError(
@@ -161,9 +168,17 @@ export default function SubuhCheckInModal({
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
+    if (!cameraReady || video.readyState < 2 || video.videoWidth === 0) {
+      setCaptureError(
+        lang === 'ms'
+          ? 'Kamera belum sedia. Tunggu sebentar dan cuba lagi.'
+          : 'Camera is not ready yet. Wait a moment and try again.'
+      );
+      return;
+    }
 
-    const sourceWidth = video.videoWidth || 1280;
-    const sourceHeight = video.videoHeight || 720;
+    const sourceWidth = video.videoWidth;
+    const sourceHeight = video.videoHeight;
     const captureScale = Math.min(1, 1280 / Math.max(sourceWidth, sourceHeight));
     canvas.width = Math.round(sourceWidth * captureScale);
     canvas.height = Math.round(sourceHeight * captureScale);
@@ -171,6 +186,23 @@ export default function SubuhCheckInModal({
     if (!ctx) return;
 
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const sample = document.createElement('canvas');
+    sample.width = 32;
+    sample.height = 32;
+    const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
+    sampleCtx?.drawImage(video, 0, 0, 32, 32);
+    if (
+      sampleCtx &&
+      isBlankImageData(sampleCtx.getImageData(0, 0, 32, 32).data)
+    ) {
+      setCaptureError(
+        lang === 'ms'
+          ? 'Gambar kosong atau tiada butiran jelas. Cuba ambil semula.'
+          : 'The photo is blank or has no clear detail. Please retake it.'
+      );
+      return;
+    }
+    setCaptureError(null);
     canvas.toBlob(
       async (blob) => {
         if (!blob) return;
@@ -232,6 +264,12 @@ export default function SubuhCheckInModal({
           lang === 'ms'
             ? 'Pelayan rekod tidak dapat dihubungi buat masa ini.'
             : 'Attendance server is currently unreachable.'
+        );
+      } else if (raw.includes('BLANK_IMAGE')) {
+        setSubmitError(
+          lang === 'ms'
+            ? 'Gambar kosong atau tiada butiran jelas. Ambil semula foto masjid.'
+            : 'The photo is blank or has no clear detail. Retake the mosque photo.'
         );
       } else {
         setSubmitError(raw || (lang === 'ms' ? 'Gagal menghantar bukti.' : 'Submission failed.'));
@@ -312,7 +350,15 @@ export default function SubuhCheckInModal({
                 <p className="text-xs opacity-80">{cameraError}</p>
               </div>
             ) : (
-              <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="h-full w-full object-cover"
+                onLoadedMetadata={(event) => setCameraReady(event.currentTarget.videoWidth > 0)}
+                onCanPlay={() => setCameraReady(true)}
+              />
             )}
             <canvas ref={canvasRef} className="hidden" />
           </div>
@@ -393,6 +439,18 @@ export default function SubuhCheckInModal({
               );
             })()}
           </div>
+
+          {captureError && (
+            <p
+              className={`text-xs rounded-xl border px-3 py-2 ${
+                isLight
+                  ? 'border-amber-200 bg-amber-50 text-amber-900'
+                  : 'border-amber-500/20 bg-amber-500/10 text-amber-300'
+              }`}
+            >
+              {captureError}
+            </p>
+          )}
 
           {submitError && (
             <p
@@ -508,11 +566,19 @@ export default function SubuhCheckInModal({
               <button type="button"
                 key="capture"
                 onClick={handleCapture}
-                disabled={Boolean(cameraError)}
+                disabled={Boolean(cameraError) || !cameraReady}
                 className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition-colors hover:bg-emerald-400 disabled:opacity-40"
               >
                 <Camera className="w-3.5 h-3.5" />
-                <span>{lang === 'ms' ? 'Tangkap Bukti Subuh' : 'Capture Subuh Photo'}</span>
+                <span>
+                  {!cameraReady
+                    ? lang === 'ms'
+                      ? 'Menyediakan kamera...'
+                      : 'Preparing camera...'
+                    : lang === 'ms'
+                    ? 'Tangkap Bukti Subuh'
+                    : 'Capture Subuh Photo'}
+                </span>
               </button>
             ) : (
               <>

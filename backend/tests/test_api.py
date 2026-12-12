@@ -32,8 +32,18 @@ client = TestClient(app)
 
 def make_jpeg_bytes(color: tuple[int, int, int] = (16, 185, 129)) -> bytes:
     buf = io.BytesIO()
-    img = Image.new("RGB", (120, 90), color=color)
-    img.save(buf, format="JPEG")
+    img = Image.new("RGB", (120, 90))
+    for x in range(120):
+        for y in range(90):
+            img.putpixel(
+                (x, y),
+                (
+                    min(255, color[0] + x),
+                    min(255, color[1] + y),
+                    min(255, color[2] + (x + y) // 2),
+                ),
+            )
+    img.save(buf, format="JPEG", quality=95)
     return buf.getvalue()
 
 
@@ -240,6 +250,43 @@ def test_invalid_file_upload_rejected():
         files={"image": ("fake.jpg", b"not-a-real-image", "image/jpeg")},
     )
     assert res.status_code == 400
+
+
+def test_blank_photo_is_rejected_instead_of_flagged_as_duplicate():
+    headers = login_dev_google("blankphoto@example.com")
+    mosque_id = client.post(
+        "/v1/mosques",
+        headers=headers,
+        json={
+            "name": "Masjid Gelap",
+            "mosque_type": "masjid",
+            "latitude": 3.15,
+            "longitude": 101.70,
+        },
+    ).json()["id"]
+
+    black = io.BytesIO()
+    Image.new("RGB", (120, 90), color=(0, 0, 0)).save(black, format="JPEG", quality=82)
+
+    for attempt in range(2):
+        cap = client.post(
+            "/v1/capture-sessions",
+            headers=headers,
+            json={"mosque_id": mosque_id},
+        ).json()
+        res = client.post(
+            "/v1/attendance/check-in",
+            headers=headers,
+            data={
+                "session_id": cap["session_id"],
+                "nonce": cap["nonce"],
+                "latitude": "3.15",
+                "longitude": "101.70",
+            },
+            files={"image": (f"black-{attempt}.jpg", black.getvalue(), "image/jpeg")},
+        )
+        assert res.status_code == 400
+        assert "BLANK_IMAGE" in res.json()["detail"]
 
 
 def test_perceptual_similarity_routes_to_pending_review():
