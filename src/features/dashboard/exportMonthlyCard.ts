@@ -11,10 +11,7 @@ interface ExportMonthlyCardParams {
   lang: 'ms' | 'en';
 }
 
-/**
- * Renders a minimalist, privacy-safe PNG summary card (no mosque/location)
- * and triggers an immediate download.
- */
+/** Exports a PNG summary card; mosque and location details are omitted for privacy. */
 export async function exportMonthlySubuhCard({
   year,
   monthIndex,

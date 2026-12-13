@@ -218,7 +218,6 @@ export default function OwnerInspectorModal({
             : 'bg-[#111615] border-white/15 text-zinc-100'
         }`}
       >
-        {/* Header */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 flex items-center justify-center">
@@ -256,7 +255,7 @@ export default function OwnerInspectorModal({
           </div>
         </div>
 
-        {/* Smooth Dynamic Height Body */}
+        {/* Height-animated body */}
         <div
           className="transition-[height] duration-300 ease-out overflow-hidden"
           style={{ height: contentHeight !== undefined ? `${contentHeight}px` : 'auto' }}

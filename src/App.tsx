@@ -94,7 +94,6 @@ export default function App() {
     try {
       localStorage.setItem(VIEW_KEY, next);
     } catch {
-      // Ignore
     }
   };
 

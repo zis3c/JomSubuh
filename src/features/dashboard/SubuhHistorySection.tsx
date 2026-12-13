@@ -80,7 +80,7 @@ export default function SubuhHistorySection({
           : 'bg-[#072118]/75 border-emerald-500/20'
       }`}
     >
-      {/* Header + 3 Minimalist Metrics */}
+      {/* Header + 3 metrics */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <span className={`text-[10px] font-black uppercase tracking-widest ${accent}`}>

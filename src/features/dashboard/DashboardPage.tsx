@@ -162,7 +162,6 @@ export default function DashboardPage({
       try {
         localStorage.setItem('jomsubuh_reminder_enabled', '0');
       } catch {
-        // Ignore
       }
     });
     return () => {
@@ -177,7 +176,6 @@ export default function DashboardPage({
       try {
         localStorage.setItem('jomsubuh_reminder_enabled', '0');
       } catch {
-        // Ignore
       }
       await disableSubuhPush();
       return;
@@ -192,7 +190,6 @@ export default function DashboardPage({
       try {
         localStorage.setItem('jomsubuh_reminder_enabled', '1');
       } catch {
-        // Ignore
       }
     } catch (err) {
       setLocationError(
@@ -355,7 +352,6 @@ export default function DashboardPage({
       try {
         localStorage.setItem('jomsubuh_reminder_enabled', '0');
       } catch {
-        // Ignore
       }
       if (modalAction === 'logout') {
         await logoutSession();
@@ -374,7 +370,6 @@ export default function DashboardPage({
     try {
       localStorage.removeItem('jomsubuh_last_zone');
     } catch {
-      // Ignore
     }
     saveCachedMosque(null);
     setNearestMosque(null);

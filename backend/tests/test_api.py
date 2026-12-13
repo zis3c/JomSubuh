@@ -67,7 +67,6 @@ def test_full_verified_subuh_flow_and_replay_protection():
     assert me.status_code == 200
     assert me.json()["email"] == "ahmad@example.com"
 
-    # Save mosque
     mosque_res = client.post(
         "/v1/mosques",
         headers=headers,
@@ -83,7 +82,6 @@ def test_full_verified_subuh_flow_and_replay_protection():
     assert mosque_res.status_code == 200
     mosque_id = mosque_res.json()["id"]
 
-    # Create capture session
     cap_res = client.post(
         "/v1/capture-sessions",
         headers=headers,

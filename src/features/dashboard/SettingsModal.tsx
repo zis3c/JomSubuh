@@ -280,7 +280,6 @@ export default function SettingsModal({
             : 'bg-[#111615] border-white/15 text-zinc-100'
         }`}
       >
-        {/* Header */}
         <div className="flex items-center justify-between">
           <h3 id="settings-title" className="text-sm font-bold tracking-tight">
             {lang === 'ms' ? 'Tetapan' : 'Settings'}
@@ -296,7 +295,7 @@ export default function SettingsModal({
           </button>
         </div>
 
-        {/* Clean Segmented Tabs (dynamically sized per label) */}
+        {/* Segmented tabs sized per label */}
         <div
           className={`flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl border text-[11px] font-semibold ${
             isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#090C0B] border-white/10'
@@ -360,7 +359,7 @@ export default function SettingsModal({
           </button>
         </div>
 
-        {/* Smooth Dynamic Height Wrapper */}
+        {/* Height-animated wrapper */}
         <div
           data-lenis-prevent
           className="transition-[height] duration-300 ease-out overflow-hidden"

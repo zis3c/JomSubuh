@@ -44,7 +44,6 @@ export default function HeroSection({ lang, isLight }: HeroSectionProps) {
             try {
               localStorage.setItem('jomsubuh_last_zone', detected);
             } catch {
-              // Ignore
             }
           }
         },

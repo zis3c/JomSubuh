@@ -298,7 +298,6 @@ async function fetchNearbyMosquesUncached(
     try {
       localStorage.setItem('jomsubuh_last_mosque', JSON.stringify(sorted[0]));
     } catch {
-      // Ignore
     }
   }
   return sorted;
