@@ -208,7 +208,14 @@ export const onRequestGet = async ({ request }: { request: Request }): Promise<R
       throw new Error('No source answered');
     }
     return cacheResult(cache, key, JSON.stringify({ elements: fallbackElements }), 120);
-  } catch {
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: 'mosques_upstream_unavailable',
+        overpassAnswered,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
     return new Response(JSON.stringify({ error: 'Upstream unavailable' }), {
       status: 502,
       headers: { ...BASE_HEADERS, 'cache-control': 'no-store' },
